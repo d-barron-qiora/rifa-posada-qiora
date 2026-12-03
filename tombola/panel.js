@@ -105,6 +105,7 @@
       conexion('', 'no se usa en ensayo');
     } else { actualizarCifras(); }
     pintar(); difundir();
+    publicarVista(); // rifa recuperada: los teléfonos ven el estado actual sin esperar a la siguiente revelación
   }
 
   async function actualizarCifras() {
