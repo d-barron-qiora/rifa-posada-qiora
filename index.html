@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#111111">
+<title>Registro Rifa QIORA</title>
+<link rel="preload" href="assets/fuentes/Gordita-Black.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE ocasión: gala navideña corporativa, sobria y elegante
+   IDEA un boleto de rifa impreso en cartulina blanca, entregado en una cena de gala de noche
+   PICTURE el boleto: lleva el logotipo, el formulario y, al registrarse, se convierte en el talón con folio
+   COLOUR neutros corporativos QIORA (#111111, #4A4A4A, #828282, #FFFFFF) + oro institucional (#ffcd00, #d8af05, #ffeb99) como luz cálida
+   TYPE Gordita (archivos oficiales): Black para títulos, Medium para etiquetas y botones, Regular para texto
+   LAYOUT una columna de 440px máx.; en teléfono el boleto ocupa todo el ancho útil */
+
+/* Tipografía institucional */
+@font-face{font-family:"Gordita";font-weight:400;font-display:swap;src:url("assets/fuentes/Gordita-Regular.woff2") format("woff2")}
+@font-face{font-family:"Gordita";font-weight:500;font-display:swap;src:url("assets/fuentes/Gordita-Medium.woff2") format("woff2")}
+@font-face{font-family:"Gordita";font-weight:900;font-display:swap;src:url("assets/fuentes/Gordita-Black.woff2") format("woff2")}
+
+:root{
+  color-scheme:dark;
+  /* Neutros corporativos (paleta entregada por QIORA) */
+  --negro:#111111; --gris-texto:#4A4A4A; --gris-desc:#828282; --blanco:#FFFFFF;
+  /* Oro institucional (Colores institucionales.pdf, línea Finanzas): única luz festiva */
+  --oro:#ffcd00; --oro-osc:#d8af05; --oro-cla:#ffeb99;
+  /* Derivados por mezcla de la paleta (no son colores nuevos) */
+  --linea:color-mix(in srgb,var(--negro) 14%,var(--blanco));
+  --resplandor:color-mix(in srgb,var(--oro) 16%,var(--negro));
+  --f:"Gordita",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--negro);color:var(--blanco);font:400 16px/1.5 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.escena{position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 32px) max(5vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(5vw,16px,env(safe-area-inset-left,0px));background:radial-gradient(90% 55% at 50% 0%,var(--resplandor) 0%,var(--negro) 72%);overflow:hidden}
+.luces{position:absolute;inset:0;pointer-events:none}
+.luces i{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--oro-cla) 0%,color-mix(in srgb,var(--oro) 35%,transparent) 30%,transparent 70%);opacity:.22;animation:titila 6s ease-in-out infinite}
+@keyframes titila{50%{opacity:.07}}
+.guirnalda{position:absolute;top:0;left:0;width:100%;height:110px;pointer-events:none}
+.cont{position:relative;width:100%;max-width:440px;display:flex;flex-direction:column;gap:18px}
+
+/* Boleto */
+.boleto{position:relative;background:var(--blanco);color:var(--negro);border-radius:20px;padding:30px 24px 24px;box-shadow:0 0 0 1px color-mix(in srgb,var(--oro) 35%,transparent),0 30px 70px -24px color-mix(in srgb,var(--oro) 30%,#000)}
+.boleto::before{content:"";position:absolute;inset:8px;border:1px solid color-mix(in srgb,var(--oro-osc) 45%,transparent);border-radius:14px;pointer-events:none}
+.cab{text-align:center;display:flex;flex-direction:column;align-items:center}
+.logo{height:58px;width:auto;display:block;margin:-8px 0 -8px}
+.evento{margin:18px 0 6px;font-weight:500;font-size:14px;letter-spacing:.16em;color:var(--gris-texto)}
+h1{margin:0;font-weight:900;font-size:clamp(30px,8.6vw,38px);line-height:1.04;letter-spacing:-.02em;color:var(--negro)}
+.estrella{display:block;width:22px;height:22px;margin:14px auto 0;color:var(--oro-osc)}
+.bienvenida{margin:12px auto 0;max-width:32ch;color:var(--gris-texto);font-size:16px}
+.perfo{position:relative;height:0;margin:22px -24px;border-top:2px dashed var(--linea)}
+.perfo::before,.perfo::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--negro)}
+.perfo::before{left:-12px}.perfo::after{right:-12px}
+.campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.campo label{font-weight:500;font-size:15px;color:var(--negro)}
+.campo input{font:inherit;font-size:17px;color:var(--negro);background:var(--blanco);border:1.5px solid color-mix(in srgb,var(--gris-desc) 60%,transparent);border-radius:12px;padding:13px 14px;min-height:52px;width:100%;transition:border-color .15s,box-shadow .15s}
+.campo input:focus{outline:none;border-color:var(--negro);box-shadow:0 0 0 4px color-mix(in srgb,var(--oro) 45%,transparent)}
+.campo input[aria-invalid=true]{border-color:var(--negro);border-width:2px}
+.err{font-size:14px;color:var(--negro);font-weight:500}
+.err:not(:empty)::before{content:"! ";font-weight:900;color:var(--oro-osc)}
+.btn{appearance:none;border:0;width:100%;min-height:56px;border-radius:14px;font:inherit;font-weight:900;font-size:16px;letter-spacing:.04em;cursor:pointer;color:var(--negro);background:linear-gradient(180deg,var(--oro) 0%,var(--oro-osc) 100%);box-shadow:0 1px 0 #fff8 inset,0 12px 24px -12px var(--oro-osc);transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:3px solid var(--negro);outline-offset:3px}
+.btn[disabled]{filter:saturate(.5);cursor:progress}
+.btn.sec{background:transparent;border:1.5px solid var(--linea);box-shadow:none;font-weight:500;letter-spacing:0;margin-top:10px}
+.nota{margin:14px 0 0;font-size:13px;color:var(--gris-desc);text-align:center}
+.giro{display:inline-block;width:18px;height:18px;border:2.5px solid var(--negro);border-right-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:10px;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* Resultados */
+.res{text-align:center}
+.sello{width:80px;height:80px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--oro-cla),var(--oro) 55%,var(--oro-osc));box-shadow:0 0 0 6px color-mix(in srgb,var(--oro) 22%,transparent)}
+.sello svg{width:38px;height:38px}
+.sello.neutro{background:color-mix(in srgb,var(--negro) 6%,var(--blanco));box-shadow:none}
+.res h2{margin:0 0 8px;font-size:26px;line-height:1.1;font-weight:900;letter-spacing:-.01em}
+.res p{margin:0 auto;max-width:32ch;font-size:16px;color:var(--gris-texto)}
+.talon{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;text-align:left;font-size:15px}
+.talon dt{color:var(--gris-desc)}
+.talon dd{margin:0;font-weight:500;color:var(--negro);overflow-wrap:anywhere}
+.folio{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.aparece{animation:aparece .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes aparece{from{opacity:0;transform:translateY(10px) scale(.98)}}
+
+.pie{margin:0;text-align:center;font-size:13px;color:var(--gris-desc)}
+.prevista{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px}
+.prevista b{width:100%;text-align:center;font-weight:500;color:var(--oro-cla)}
+.prevista button{font:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--gris-desc) 60%,transparent);background:transparent;color:var(--blanco);cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="escena">
+  <div class="luces" id="luces" aria-hidden="true"></div>
+  <svg class="guirnalda" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 6 Q100 60 200 22 T410 10" fill="none" stroke="#d8af05" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M-10 0 Q120 40 210 8 T410 30" fill="none" stroke="#ffeb99" stroke-opacity=".25" stroke-width="1"/>
+  </svg>
+
+  <div class="cont">
+    <section class="boleto" aria-live="polite">
+      <header class="cab">
+        <!-- Logotipo original de QIORA, sin alterar (alto fijo, ancho proporcional). -->
+        <img class="logo" src="assets/marca/logo-qiora.png" alt="QIORA" width="141" height="58">
+        <p class="evento">POSADA QIORA</p>
+        <h1>LA GRAN RIFA NAVIDEÑA</h1>
+        <svg class="estrella" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.9 8.6 8.6 1.9-8.6 1.9L12 22.5l-1.9-8.6L1.5 12l8.6-1.9z"/></svg>
+        <p class="bienvenida" id="bienvenida">Te damos la bienvenida a nuestra celebración. Registra tu nombre para participar en la rifa de esta noche.</p>
+      </header>
+      <div class="perfo" aria-hidden="true"></div>
+      <!-- Formulario -->
+      <form id="form" novalidate>
+        <div class="campo">
+          <label for="nombre">Nombre o nombres</label>
+          <input id="nombre" name="nombre" autocomplete="given-name" autocapitalize="words" maxlength="60" required>
+          <span class="err" id="err-nombre"></span>
+        </div>
+        <div class="campo">
+          <label for="apellidoPaterno">Apellido paterno</label>
+          <input id="apellidoPaterno" name="apellidoPaterno" autocomplete="family-name" autocapitalize="words" maxlength="60" required>
+          <span class="err" id="err-apellidoPaterno"></span>
+        </div>
+        <div class="campo">
+          <label for="apellidoMaterno">Apellido materno</label>
+          <input id="apellidoMaterno" name="apellidoMaterno" autocomplete="additional-name" autocapitalize="words" maxlength="60" required>
+          <span class="err" id="err-apellidoMaterno"></span>
+        </div>
+        <div class="perfo" aria-hidden="true"></div>
+        <button class="btn" id="enviar" type="submit">REGISTRARME EN LA RIFA</button>
+        <p class="nota">Un registro por persona.</p>
+      </form>
+
+      <!-- Resultado (se llena por script) -->
+      <div id="resultado" class="res" hidden></div>
+    </section>
+
+    <div class="prevista" id="prevista" hidden>
+      <b>Vista previa de diseño. No se envía ni se guarda nada.</b>
+      <button data-v="form">Formulario</button><button data-v="enviando">Enviando</button>
+      <button data-v="exito">Éxito</button><button data-v="duplicado">Duplicado</button>
+      <button data-v="excluido">Excluido</button><button data-v="cerrado">Cerrado</button>
+      <button data-v="incierto">Sin confirmar</button><button data-v="pendiente">Sin conexión configurada</button>
+    </div>
+    <p class="pie" id="pie"></p>
+  </div>
+</main>
+
+<script>
+/* Configuración de despliegue: URL del Web App de Apps Script (publicado el 3 dic 2026). */
+window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7IX_AKzthMADTbNZvZKZhPkQRRiM0RLOATbY726vL2ya_4NiHL4KV-YeEqf2X/exec', TIEMPO_ESPERA_MS: 20000, REINTENTOS_OCUPADO: 3 };
+</script>
+<script src="compartido/contrato.js"></script>
+<script>
+{
+  const C = window.RifaContrato, CFG = window.RIFA_CONFIG;
+  const $ = id => document.getElementById(id);
+  const form = $('form'), res = $('resultado'), btn = $('enviar');
+  const CAMPOS = ['nombre', 'apellidoPaterno', 'apellidoMaterno'];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  /* Luces cálidas: posiciones con semilla fija para que siempre se vean igual. */
+  (function luces() {
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    $('luces').innerHTML = Array.from({ length: 16 }, () => {
+      const d = 30 + r() * 120;
+      return `<i style="width:${d}px;height:${d}px;left:${r() * 100}%;top:${r() * 100}%;animation-delay:${(r() * 5).toFixed(2)}s"></i>`;
+    }).join('');
+  })();
+
+  const ICONO = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
+    estrella: '<svg viewBox="0 0 24 24" fill="#111111"><path d="M12 2.8l2.6 6 6.5.5-5 4.2 1.6 6.3L12 16.4l-5.7 3.4 1.6-6.3-5-4.2 6.5-.5z"/></svg>'
+  };
+
+  /* ── Pantallas ────────────────────────────────────────────────────── */
+  function mostrar(vista, d = {}) {
+    if (vista === 'form' || vista === 'enviando') {
+      res.hidden = true; form.hidden = false;
+      btn.disabled = vista === 'enviando';
+      btn.innerHTML = vista === 'enviando' ? '<span class="giro"></span>REGISTRANDO…' : 'REGISTRARME EN LA RIFA';
+      return;
+    }
+    form.hidden = true; res.hidden = false;
+    const otra = '<button class="btn sec" type="button" data-accion="otra">Registrar a otra persona</button>';
+    const H = {
+      exito: () => `<div class="sello">${ICONO.estrella}</div>
+        <h2>${esc(C.MENSAJES.EXITO_TITULO)}</h2><p>${esc(C.MENSAJES.EXITO_TEXTO)}</p>
+        <div class="perfo" aria-hidden="true"></div>
+        <dl class="talon"><dt>Nombre</dt><dd>${esc(d.nombreCompleto)}</dd>
+        <dt>Folio</dt><dd class="folio">${esc(d.idParticipante)}</dd>
+        ${d.fechaRegistro ? `<dt>Registro</dt><dd>${esc(d.fechaRegistro)}</dd>` : ''}</dl>
+        ${d.ejemplo ? '<p class="nota">Datos de ejemplo.</p>' : ''}${otra}`,
+      duplicado: () => `<div class="sello neutro">${ICONO.info}</div><h2>Ya estás en la rifa</h2>
+        <p>${esc(C.MENSAJES.DUPLICADO)}</p>${otra}`,
+      excluido: () => `<div class="sello neutro">${ICONO.info}</div><h2>Registro no disponible</h2>
+        <p>${esc(C.MENSAJES.EXCLUIDO)}</p>${otra}`,
+      cerrado: () => `<div class="sello">${ICONO.ok}</div><h2>Registro finalizado</h2>
+        <p>${esc(C.MENSAJES.CERRADO)}</p>`,
+      incierto: () => `<div class="sello neutro">${ICONO.info}</div><h2>No recibimos confirmación</h2>
+        <p>La conexión se interrumpió y no sabemos si tu registro llegó. Comprobarlo es seguro: no se duplicará.</p>
+        <div class="perfo" aria-hidden="true"></div>
+        <button class="btn" type="button" data-accion="comprobar">COMPROBAR MI REGISTRO</button>
+        ${d.codigoError ? `<p class="nota">Referencia: ${esc(d.codigoError)}</p>` : ''}`,
+      error: () => `<div class="sello neutro">${ICONO.info}</div><h2>No se pudo registrar</h2>
+        <p>${esc(d.mensaje || 'Ocurrió un problema en el servidor. Intenta de nuevo en unos segundos.')}</p>
+        <div class="perfo" aria-hidden="true"></div>
+        <button class="btn" type="button" data-accion="comprobar">INTENTAR DE NUEVO</button>
+        ${d.codigoError ? `<p class="nota">Referencia: ${esc(d.codigoError)}</p>` : ''}`,
+      pendiente: () => `<div class="sello neutro">${ICONO.info}</div><h2>Registro aún no conectado</h2>
+        <p>Esta página todavía no está enlazada con la hoja oficial de la rifa. No se guardó ningún dato.</p>
+        <button class="btn sec" type="button" data-accion="volver">Volver al formulario</button>`
+    };
+    res.innerHTML = `<div class="aparece">${H[vista]()}</div>`;
+    res.querySelector('h2')?.setAttribute('tabindex', '-1');
+    res.querySelector('h2')?.focus({ preventScroll: true });
+  }
+
+  /* ── Comunicación con Apps Script ────────────────────────────────── */
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+
+  async function llamarApi(payload) {
+    if (!CFG.API_URL) { const e = new Error('NO_CONFIGURADO'); e.tipo = 'NO_CONFIGURADO'; throw e; }
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), CFG.TIEMPO_ESPERA_MS);
+    try {
+      /* text/plain evita la solicitud previa CORS, que Apps Script no responde. */
+      const r = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal, redirect: 'follow' });
+      if (!r.ok) { const e = new Error('HTTP_' + r.status); e.tipo = 'INCIERTO'; throw e; }
+      return await r.json();
+    } catch (e) {
+      if (!e.tipo) e.tipo = 'INCIERTO'; // red caída o tiempo agotado: no sabemos si se escribió
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+
+  /* Un registro = una operación con idOperacion fijo. Si se reintenta (manual),
+     se reenvía la MISMA idOperacion y el backend responde YA_PROCESADO sin duplicar.
+     Sólo se reintenta en automático cuando el servidor confirma que NO escribió (OCUPADO). */
+  async function registrar(datos) {
+    const clave = 'rifa.op.' + datos.nombreNormalizado;
+    const idOperacion = store.get(clave) || C.nuevoId('OP');
+    store.set(clave, idOperacion);
+    const payload = { accion: C.ACCIONES.REGISTRAR, version: C.VERSION_CONTRATO, idOperacion,
+      nombre: datos.nombre, apellidoPaterno: datos.apellidoPaterno, apellidoMaterno: datos.apellidoMaterno };
+    mostrar('enviando');
+    try {
+      let r;
+      for (let i = 0; ; i++) {
+        r = await llamarApi(payload);
+        if (r.codigo !== C.CODIGO.OCUPADO || i >= CFG.REINTENTOS_OCUPADO) break;
+        await espera(1000 * 2 ** i + Math.random() * 700); // pausas progresivas con variación
+      }
+      const fin = () => store.del(clave);
+      switch (r.codigo) {
+        case C.CODIGO.REGISTRADO:
+        case C.CODIGO.YA_PROCESADO: fin(); store.set('rifa.ultimo', r.datos); return mostrar('exito', r.datos);
+        case C.CODIGO.DUPLICADO: fin(); return mostrar('duplicado');
+        case C.CODIGO.EXCLUIDO: fin(); return mostrar('excluido');
+        case C.CODIGO.REGISTRO_CERRADO: fin(); return mostrar('cerrado');
+        case C.CODIGO.DATOS_INVALIDOS: fin(); mostrar('form'); return marcarErrores(r.datos?.errores || {});
+        default: return mostrar('error', { mensaje: r.mensaje, codigoError: r.codigoError });
+      }
+    } catch (e) {
+      if (e.tipo === 'NO_CONFIGURADO') { store.del(clave); return mostrar('pendiente'); }
+      return mostrar('incierto', { codigoError: e.message === 'The user aborted a request.' || e.name === 'AbortError' ? 'TIEMPO_AGOTADO' : e.message });
+    }
+  }
+
+  function marcarErrores(errores) {
+    let primero = null;
+    CAMPOS.forEach(k => {
+      const msg = errores[k] || '';
+      $('err-' + k).textContent = msg;
+      $(k).setAttribute('aria-invalid', msg ? 'true' : 'false');
+      if (msg && !primero) primero = $(k);
+    });
+    primero?.focus();
+  }
+
+  let ultimoEnvio = null;
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (btn.disabled) return; // evita doble toque
+    const p = C.prepararRegistro(Object.fromEntries(CAMPOS.map(k => [k, $(k).value])));
+    marcarErrores(p.errores);
+    if (!p.ok) return;
+    CAMPOS.forEach(k => { $(k).value = p.datos[k]; }); // muestra el nombre ya normalizado
+    ultimoEnvio = p.datos;
+    registrar(p.datos);
+  });
+  CAMPOS.forEach(k => $(k).addEventListener('input', () => { $('err-' + k).textContent = ''; $(k).removeAttribute('aria-invalid'); }));
+
+  res.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-accion]')?.dataset.accion;
+    if (a === 'comprobar' && ultimoEnvio) registrar(ultimoEnvio);
+    if (a === 'volver') mostrar('form');
+    if (a === 'otra') { form.reset(); ultimoEnvio = null; mostrar('form'); $('nombre').focus(); }
+  });
+
+  /* Estado de conexión, dicho con honestidad. */
+  if (!CFG.API_URL) $('pie').textContent = 'Conexión con Google Sheets pendiente. Este formulario todavía no guarda registros.';
+
+  /* Vista previa de diseño (#vista-previa): recorre las pantallas sin enviar nada. */
+  function vistaPrevia() {
+    const on = location.hash === '#vista-previa';
+    $('prevista').hidden = !on;
+  }
+  $('prevista').addEventListener('click', ev => {
+    const v = ev.target.dataset?.v; if (!v) return;
+    mostrar(v, v === 'exito' ? { nombreCompleto: 'María de la Luz Hernández Ruiz', idParticipante: 'P-EJEMPLO00000', fechaRegistro: '19 dic 2026, 20:14', ejemplo: true } : {});
+  });
+  addEventListener('hashchange', vistaPrevia);
+  vistaPrevia();
+}
+</script>
+</body>
+</html>
