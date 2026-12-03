@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proyección Rifa QIORA</title>
+<link rel="stylesheet" href="../compartido/marca.css">
+<style>
+/* VOICE ocasión: gala corporativa proyectada en pantalla grande
+   IDEA el escenario de un sorteo de gala: una ventana dorada por la que pasan los boletos
+   PICTURE el carrete de nombres a todo el ancho, con un boleto sellado al detenerse y la revelación a pantalla completa
+   COLOUR #111111 de fondo, boleto #FFFFFF, oro #ffcd00/#d8af05/#ffeb99 como luz
+   TYPE Gordita Black para nombres y mensajes, Medium para datos
+   LAYOUT escenario fijo de 1920×1080 escalado a la ventana: encabezado, carrete al centro, cuatro datos abajo */
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--negro);overflow:hidden}
+body{font-family:var(--f);color:var(--blanco)}
+.lienzo{position:fixed;inset:0;background:radial-gradient(70% 60% at 50% 45%,var(--resplandor),var(--negro) 75%)}
+.esc{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center}
+.luz{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--oro-cla),color-mix(in srgb,var(--oro) 30%,transparent) 30%,transparent 70%);opacity:.16;animation:titila 7s ease-in-out infinite}
+@keyframes titila{50%{opacity:.05}}
+.guirnalda{position:absolute;left:0;top:0;width:1920px;height:200px}
+/* Encabezado */
+.cab{position:absolute;left:96px;right:96px;top:64px;display:grid;grid-template-columns:360px 1fr 360px;align-items:center}
+.placa{width:300px;height:120px;background:var(--blanco);border-radius:22px;display:grid;place-items:center;box-shadow:0 0 0 1px color-mix(in srgb,var(--oro) 40%,transparent)}
+.placa img{height:96px;width:auto}
+.tit{text-align:center}
+.tit p{margin:0 0 10px;font-weight:500;font-size:30px;letter-spacing:.2em;color:var(--oro)}
+.tit h1{margin:0;font-weight:900;font-size:84px;line-height:1;letter-spacing:-.02em}
+.ronda{justify-self:end;text-align:right}
+.ronda span{display:block;font-weight:500;font-size:28px;color:var(--gris-desc)}
+.ronda b{font-weight:900;font-size:96px;line-height:1;color:var(--oro);font-variant-numeric:tabular-nums}
+/* Carrete */
+.ventana{position:absolute;left:260px;right:260px;top:330px;height:440px;border-radius:36px;background:var(--blanco);overflow:hidden;box-shadow:0 0 0 2px color-mix(in srgb,var(--oro-osc) 60%,transparent),0 40px 120px -30px color-mix(in srgb,var(--oro) 45%,#000)}
+.ventana::before{content:"";position:absolute;inset:14px;border:1.5px solid color-mix(in srgb,var(--oro-osc) 50%,transparent);border-radius:26px;pointer-events:none;z-index:3}
+.carrete{position:absolute;left:0;right:0;top:0;will-change:transform}
+.fila{height:110px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:64px;letter-spacing:-.01em;color:var(--negro);white-space:nowrap;overflow:hidden;padding:0 60px}
+.mascara{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(var(--blanco) 0%,color-mix(in srgb,var(--blanco) 0%,transparent) 36%,color-mix(in srgb,var(--blanco) 0%,transparent) 64%,var(--blanco) 100%)}
+.guia{position:absolute;left:40px;right:40px;top:165px;height:110px;border-top:3px solid var(--oro);border-bottom:3px solid var(--oro);z-index:2;pointer-events:none}
+.sello{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--blanco)}
+.sello .tarjeta{width:760px;height:250px;border-radius:28px;background:linear-gradient(160deg,var(--oro-cla),var(--oro) 45%,var(--oro-osc));display:grid;place-items:center;color:var(--negro);box-shadow:0 20px 50px -20px var(--oro-osc);animation:late 1.6s ease-in-out infinite}
+.sello .tarjeta div{display:flex;flex-direction:column;align-items:center;gap:10px}
+.sello .tarjeta b{font-weight:900;font-size:110px;line-height:1}
+.sello .tarjeta span{font-weight:500;font-size:30px}
+@keyframes late{50%{transform:scale(1.025)}}
+.espera{position:absolute;inset:0;z-index:4;display:grid;place-items:center;text-align:center;background:var(--blanco);color:var(--negro)}
+.espera b{display:block;font-weight:900;font-size:64px}
+.espera span{font-weight:500;font-size:32px;color:var(--gris-texto)}
+/* Datos */
+.datos{position:absolute;left:260px;right:260px;bottom:90px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.dato{border-top:2px solid var(--negro-3);padding-top:18px}
+.dato span{display:block;font-weight:500;font-size:24px;color:var(--gris-desc)}
+.dato b{font-weight:900;font-size:56px;font-variant-numeric:tabular-nums}
+.dato b.estado{font-size:34px;color:var(--oro)}
+/* Revelación */
+.rev{position:absolute;inset:0;z-index:10;display:grid;place-items:center;text-align:center;background:color-mix(in srgb,var(--negro) 92%,transparent);animation:entra .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;transform:scale(1.04)}}
+.rev .msg{margin:0;font-weight:900;font-size:136px;line-height:1;letter-spacing:-.02em}
+.rev .msg2{margin:20px 0 0;font-weight:900;font-size:84px;color:var(--blanco)}
+.rev .nom{display:inline-block;margin-top:60px;padding:34px 70px;border-radius:28px;background:var(--blanco);color:var(--negro);font-weight:900;font-size:92px;max-width:1700px}
+.rev .det{margin-top:36px;font-weight:500;font-size:30px;color:var(--gris-desc)}
+.rev.elim{background:color-mix(in srgb,var(--negro) 97%,transparent)}
+.rev.elim .msg{color:var(--blanco);font-size:120px}
+.rev.elim .nom{background:var(--negro-3);color:var(--blanco);font-size:80px}
+.rev.gana{background:radial-gradient(60% 60% at 50% 50%,color-mix(in srgb,var(--oro) 30%,var(--negro)),var(--negro) 80%)}
+.rev.gana .msg{color:var(--oro)}
+.rev.gana .nom{box-shadow:0 0 0 6px var(--oro),0 0 120px 10px color-mix(in srgb,var(--oro) 55%,transparent)}
+.chispa{position:absolute;width:14px;height:14px;background:var(--oro);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:cae linear infinite}
+@keyframes cae{from{transform:translateY(-60px) rotate(0)}to{transform:translateY(1140px) rotate(360deg)}}
+.ensayo{position:absolute;right:96px;top:20px;font-weight:500;font-size:22px;color:var(--negro);background:var(--oro);padding:6px 16px;border-radius:999px}
+.pc{position:fixed;right:16px;bottom:16px;z-index:20;font:500 14px var(--f);color:var(--gris-desc);background:transparent;border:1px solid var(--negro-3);border-radius:10px;padding:8px 12px;cursor:pointer;opacity:.6}
+.pc:hover{opacity:1}
+body.embebida .pc{display:none}
+@media (prefers-reduced-motion:reduce){.luz,.sello .tarjeta,.chispa{animation:none}}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <div class="esc" id="esc">
+    <div id="luces"></div>
+    <svg class="guirnalda" viewBox="0 0 1920 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-20 10 Q480 150 960 60 T1940 30" fill="none" stroke="#d8af05" stroke-opacity=".45" stroke-width="2"/>
+      <path d="M-20 0 Q520 100 1000 20 T1940 80" fill="none" stroke="#ffeb99" stroke-opacity=".22" stroke-width="2"/>
+    </svg>
+    <span class="ensayo" id="ensayo" hidden>ENSAYO · DATOS FICTICIOS</span>
+    <header class="cab">
+      <div class="placa"><img src="../assets/marca/logo-qiora.png" alt="QIORA"></div>
+      <div class="tit"><p>POSADA QIORA</p><h1>LA GRAN RIFA NAVIDEÑA</h1></div>
+      <div class="ronda"><span>RONDA</span><b id="ronda">--</b></div>
+    </header>
+    <div class="ventana">
+      <div class="carrete" id="carrete"></div>
+      <div class="mascara"></div>
+      <div class="guia"></div>
+      <div class="sello" id="sello" hidden><div class="tarjeta"><div><b>★</b><span>Resultado listo para revelar</span></div></div></div>
+      <div class="espera" id="espera"><div><b id="espera-t">La tómbola comenzará en breve</b><span id="espera-s">Esperando al panel de control</span></div></div>
+    </div>
+    <div class="datos">
+      <div class="dato"><span>Eliminaciones configuradas</span><b id="d-elim">--</b></div>
+      <div class="dato"><span>Selección</span><b id="d-sel">--</b></div>
+      <div class="dato"><span>Participantes disponibles</span><b id="d-disp">--</b></div>
+      <div class="dato"><span>Estado de la tómbola</span><b class="estado" id="d-est">EN ESPERA</b></div>
+    </div>
+    <div id="rev"></div>
+  </div>
+</div>
+<button class="pc" id="pc" type="button">Pantalla completa</button>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (window.self !== window.top) document.body.classList.add('embebida');
+
+  /* Escala del escenario 1920×1080 a la ventana */
+  const ajustar = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); $('esc').style.transform = `translate(-50%,-50%) scale(${k})`; };
+  addEventListener('resize', ajustar); ajustar();
+  $('pc').onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); };
+
+  (function () { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    $('luces').innerHTML = Array.from({ length: 22 }, () => { const d = 60 + r() * 260;
+      return `<i class="luz" style="width:${d}px;height:${d}px;left:${r() * 1920 - d / 2}px;top:${r() * 1080 - d / 2}px;animation-delay:${(r() * 7).toFixed(2)}s"></i>`; }).join(''); })();
+
+  /* ── Carrete ───────────────────────────────────────────────────── */
+  const H = 110, VMAX = 2400, ARRANQUE = 1.1, FRENADO = 4.8;
+  let nombres = ['· · ·'], pos = 0, vel = 0, fase = 'quieto', t0 = 0, frenoDe = 0, frenoD = 0, ultimoT = 0, avisada = true;
+  const carrete = $('carrete');
+  const FILAS = 6; // visibles + margen
+  carrete.innerHTML = Array.from({ length: FILAS }, () => '<div class="fila"></div>').join('');
+  const filas = [...carrete.children];
+  function pintar() {
+    const base = Math.floor(pos / H), off = pos - base * H;
+    filas.forEach((f, i) => { const k = base + i; f.textContent = nombres[((k % nombres.length) + nombres.length) % nombres.length]; });
+    carrete.style.transform = `translateY(${-off - H / 2 + 0}px)`; // fila central alineada a la guía (top 165 = 1.5·H)
+  }
+  function cuadro(t) {
+    const dt = Math.min(0.05, (t - (ultimoT || t)) / 1000); ultimoT = t;
+    if (fase === 'arranca') { vel = Math.min(VMAX, vel + VMAX / ARRANQUE * dt); if (vel >= VMAX) fase = 'gira'; pos += vel * dt; }
+    else if (fase === 'gira') { pos += VMAX * dt; }
+    else if (fase === 'frena') {
+      const u = Math.min(1, (t - t0) / (FRENADO * 1000));
+      pos = frenoDe + frenoD * (1 - Math.pow(1 - u, 3));
+      if (u >= 1) { fase = 'quieto'; vel = 0; detenida(); }
+    }
+    pintar();
+    requestAnimationFrame(cuadro);
+  }
+  requestAnimationFrame(cuadro);
+  function frenar() {
+    if (fase === 'frena' || fase === 'quieto' && avisada) return;
+    const v = fase === 'gira' ? VMAX : Math.max(vel, 600);
+    frenoDe = pos; t0 = performance.now();
+    let d = v * FRENADO / 3; d = Math.ceil((frenoDe + d) / H) * H - frenoDe; // termina alineado
+    frenoD = d; fase = 'frena';
+  }
+  function detenida() { $('sello').hidden = false; avisada = true; canal.postMessage({ tipo: 'detenida' }); }
+
+  /* ── Estado recibido del panel ─────────────────────────────────── */
+  const canal = new BroadcastChannel('rifa-posada-qiora');
+  let ultimoRevelado = null, anim = null;
+  canal.onmessage = ev => { const m = ev.data || {}; if (m.tipo === 'estado') aplicar(m.vista); };
+  canal.postMessage({ tipo: 'hola' });
+
+  function aplicar(v) {
+    if (!v) { $('espera').hidden = false; return; }
+    $('ensayo').hidden = v.modo !== 'ensayo';
+    $('ronda').textContent = v.ronda ? String(v.ronda).padStart(2, '0') : '--';
+    $('d-elim').textContent = v.ronda ? v.eliminaciones : '--';
+    $('d-sel').textContent = v.ronda ? `${Math.max(1, v.seleccion)} de ${v.seleccionesRonda}` : '--';
+    $('d-disp').textContent = v.disponibles;
+    $('d-est').textContent = v.estado === 'FINALIZADA' ? 'RIFA FINALIZADA' : v.animacion;
+    if (v.nombres && v.nombres.length) nombres = v.nombres;
+
+    const a = v.animacion;
+    if (a === 'GIRANDO') {
+      $('espera').hidden = true; $('sello').hidden = true; quitarRevelacion();
+      if (fase === 'quieto' || anim === 'PAUSADA') { if (anim !== 'PAUSADA') vel = 0; fase = anim === 'PAUSADA' ? 'gira' : 'arranca'; }
+      avisada = false;
+    } else if (a === 'PAUSADA') { fase = 'quieto'; vel = 0; }
+    else if (a === 'DESACELERANDO') { $('espera').hidden = true; avisada = false; frenar(); }
+    else if (a === 'LISTA PARA REVELAR') { $('espera').hidden = true; if (fase !== 'frena') { fase = 'quieto'; $('sello').hidden = false; } }
+    else if (a === 'DETENIDA') {
+      fase = 'quieto'; $('sello').hidden = true;
+      if (v.ultimo) { $('espera').hidden = true; revelar(v.ultimo); }
+      else {
+        quitarRevelacion(); $('espera').hidden = false;
+        $('espera-t').textContent = v.estado === 'FINALIZADA' ? '¡Gracias por participar!' : v.ronda ? `Ronda ${String(v.ronda).padStart(2, '0')}` : 'La tómbola comenzará en breve';
+        $('espera-s').textContent = v.estado === 'FINALIZADA' ? 'La Gran Rifa Navideña ha concluido' : v.ronda ? 'Lista para comenzar' : 'Esperando al panel de control';
+      }
+    }
+    anim = a;
+  }
+
+  function revelar(u) {
+    if (ultimoRevelado === u.idSeleccion) return;
+    ultimoRevelado = u.idSeleccion;
+    const gana = u.resultado === 'GANADOR';
+    const chispas = gana ? Array.from({ length: 70 }, (_, i) => `<i class="chispa" style="left:${(i * 137) % 1920}px;top:-40px;animation-duration:${4 + (i % 7) * .7}s;animation-delay:${-(i % 11) * .6}s;transform:scale(${.6 + (i % 5) * .25})"></i>`).join('') : '';
+    $('rev').innerHTML = `<div class="rev ${gana ? 'gana' : 'elim'}">${chispas}<div>
+      ${gana ? '<p class="msg">¡FELICIDADES!</p><p class="msg2">¡ERES EL GANADOR!</p>' : '<p class="msg">¡SUERTE A LA PRÓXIMA!</p>'}
+      <div class="nom">${esc(u.nombreCompleto)}</div>
+      <div class="det">${gana ? 'Ganador de la ronda' : 'Selección ' + u.orden}</div></div></div>`;
+  }
+  function quitarRevelacion() { $('rev').innerHTML = ''; }
+}
+</script>
+</body>
+</html>

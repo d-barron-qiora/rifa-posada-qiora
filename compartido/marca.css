@@ -1,0 +1,15 @@
+/* marca.css — Identidad QIORA compartida por la tómbola y la proyección.
+   Paleta: neutros corporativos + oro institucional (Colores institucionales.pdf, QiORA Finanzas).
+   Tipografía: Gordita (archivos oficiales). */
+@font-face{font-family:"Gordita";font-weight:400;font-display:swap;src:url("../assets/fuentes/Gordita-Regular.woff2") format("woff2")}
+@font-face{font-family:"Gordita";font-weight:500;font-display:swap;src:url("../assets/fuentes/Gordita-Medium.woff2") format("woff2")}
+@font-face{font-family:"Gordita";font-weight:900;font-display:swap;src:url("../assets/fuentes/Gordita-Black.woff2") format("woff2")}
+:root{
+  --negro:#111111;--gris-texto:#4A4A4A;--gris-desc:#828282;--blanco:#FFFFFF;
+  --oro:#ffcd00;--oro-osc:#d8af05;--oro-cla:#ffeb99;
+  --linea:color-mix(in srgb,var(--negro) 14%,var(--blanco));
+  --negro-2:color-mix(in srgb,var(--blanco) 6%,var(--negro));
+  --negro-3:color-mix(in srgb,var(--blanco) 12%,var(--negro));
+  --resplandor:color-mix(in srgb,var(--oro) 16%,var(--negro));
+  --f:"Gordita",system-ui,-apple-system,"Segoe UI",sans-serif;
+}

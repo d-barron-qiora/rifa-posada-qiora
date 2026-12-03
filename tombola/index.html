@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tómbola Rifa QIORA</title>
+<link rel="stylesheet" href="../compartido/marca.css">
+<style>
+/* VOICE trabajo: consola de control para usar en vivo, sin titubeos
+   IDEA la mesa de control de un sorteo: un solo botón principal que siempre dice qué sigue
+   PICTURE la vista previa de la proyección, grande, junto a los controles
+   COLOUR fondo #111111, superficies grises derivadas, oro sólo en la acción principal y en los ganadores
+   TYPE Gordita: Black para cifras y títulos, Medium para etiquetas
+   LAYOUT encabezado; fila de cifras; controles a la izquierda (420px) y proyección + historial a la derecha */
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0;background:var(--negro);color:var(--blanco);font:400 15px/1.45 var(--f)}
+button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--negro-3);flex-wrap:wrap}
+.placa{background:var(--blanco);border-radius:10px;padding:6px 12px;display:flex}
+.placa img{height:30px;width:auto}
+.top h1{margin:0;font-size:18px;font-weight:900;letter-spacing:-.01em}
+.top h1 small{display:block;font-weight:500;font-size:13px;color:var(--gris-desc)}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{font-weight:500;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--negro-2);border:1px solid var(--negro-3);white-space:nowrap}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--gris-desc);vertical-align:1px}
+.chip.ok i{background:#4cc38a}.chip.mal i{background:#e5484d}.chip.ensayo{background:var(--oro);color:var(--negro);border-color:var(--oro)}
+.lnk{background:none;border:0;color:var(--gris-desc);text-decoration:underline;font-size:13px}
+main{padding:20px 24px 40px;max-width:1600px;margin:0 auto}
+/* Login */
+.login{max-width:420px;margin:8vh auto 0;background:var(--blanco);color:var(--negro);border-radius:18px;padding:28px}
+.login h2{margin:0 0 4px;font-weight:900;font-size:26px}
+.login p{margin:0 0 18px;color:var(--gris-texto)}
+label{display:block;font-weight:500;font-size:14px;margin:12px 0 6px}
+input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--gris-desc) 60%,transparent);background:var(--blanco);color:var(--negro)}
+input:focus{outline:none;border-color:var(--negro);box-shadow:0 0 0 3px color-mix(in srgb,var(--oro) 50%,transparent)}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-weight:900;font-size:15px;letter-spacing:.02em;background:linear-gradient(180deg,var(--oro),var(--oro-osc));color:var(--negro);width:100%}
+.btn:disabled{background:var(--negro-3);color:var(--gris-desc);cursor:not-allowed}
+.btn2{border:1px solid var(--negro-3);border-radius:10px;padding:10px 12px;font-weight:500;font-size:14px;background:var(--negro-2);color:var(--blanco)}
+.btn2:disabled{opacity:.4;cursor:not-allowed}
+.btn2:hover:not(:disabled){border-color:var(--gris-desc)}
+.login .btn2{background:transparent;color:var(--negro);border-color:var(--linea);width:100%;margin-top:10px}
+.error{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#e5484d 14%,var(--negro-2));color:var(--blanco);font-size:14px}
+.login .error{background:color-mix(in srgb,#e5484d 12%,var(--blanco));color:var(--negro)}
+.aviso{padding:12px 14px;border-radius:12px;background:var(--negro-2);border:1px solid var(--negro-3);margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.aviso.ens{border-color:var(--oro-osc)}
+/* Cifras */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--negro-2);border:1px solid var(--negro-3);border-radius:14px;padding:12px 14px}
+.kpi span{display:block;font-weight:500;font-size:13px;color:var(--gris-desc)}
+.kpi b{font-weight:900;font-size:30px;font-variant-numeric:tabular-nums}
+.kpi b.t{font-size:17px;line-height:1.3;display:block;padding-top:6px}
+/* Columnas */
+.cols{display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1100px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--negro-2);border:1px solid var(--negro-3);border-radius:16px;padding:18px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-weight:900;font-size:18px}
+.panel h2 small{font-weight:500;font-size:13px;color:var(--gris-desc);margin-left:6px}
+.rondas{display:flex;flex-direction:column;gap:8px}
+.rd{display:grid;grid-template-columns:90px 1fr 36px;gap:10px;align-items:center}
+.rd b{font-weight:900}
+.rd input{background:var(--negro);color:var(--blanco);border-color:var(--negro-3);padding:8px 10px}
+.rd .x{background:none;border:0;color:var(--gris-desc);font-size:20px}
+.fila-btn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.calc{font-size:13px;color:var(--gris-desc);margin-top:10px}
+.sig{font-size:13px;color:var(--gris-desc);margin:0 0 10px}
+.sig b{color:var(--oro);font-weight:500}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ctrl .ancho{grid-column:1/-1}
+.ronda-lista{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px}
+.ronda-lista div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--negro-3)}
+.ronda-lista .act{color:var(--oro)}
+/* Proyección + historial */
+.previa{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--negro-3);background:#000}
+.previa iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.previa-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th{text-align:left;font-weight:500;color:var(--gris-desc);padding:6px 8px;border-bottom:1px solid var(--negro-3)}
+.hist td{padding:8px;border-bottom:1px solid var(--negro-3)}
+.hist td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{font-weight:500;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--negro-3)}
+.tag.g{background:var(--oro);color:var(--negro)}
+.scroll{max-height:360px;overflow:auto}
+.vacio{color:var(--gris-desc);font-size:14px;padding:8px 0}
+dialog{background:var(--negro-2);color:var(--blanco);border:1px solid var(--negro-3);border-radius:16px;padding:20px;width:min(720px,92vw)}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 10px;font-weight:900}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="placa"><img src="../assets/marca/logo-qiora.png" alt="QIORA"></div>
+  <h1>Tómbola · Panel de control<small>Posada QIORA · La Gran Rifa Navideña</small></h1>
+  <div class="chips">
+    <span class="chip ensayo" id="c-ensayo" hidden>ENSAYO · datos ficticios</span>
+    <span class="chip" id="c-rifa"><i></i>Rifa: sin iniciar</span>
+    <span class="chip" id="c-con"><i></i>Conexión: sin probar</span>
+    <span class="chip" id="c-usr" hidden></span>
+    <button class="lnk" id="salir" hidden>Cerrar sesión</button>
+  </div>
+</header>
+
+<main>
+  <!-- Inicio de sesión -->
+  <section class="login" id="v-login">
+    <h2>Iniciar sesión</h2>
+    <p>Acceso exclusivo para el administrador de la rifa.</p>
+    <form id="f-login">
+      <label for="usuario">Usuario</label><input id="usuario" autocomplete="username" required>
+      <label for="contrasena">Contraseña</label><input id="contrasena" type="password" autocomplete="current-password" required>
+      <div style="height:16px"></div>
+      <button class="btn" id="b-login">ENTRAR</button>
+    </form>
+    <button class="btn2" id="b-ensayo" type="button">Ensayar sin conexión (230 participantes ficticios)</button>
+    <div class="error" id="e-login" hidden></div>
+  </section>
+
+  <!-- Panel -->
+  <section id="v-panel" hidden>
+    <div class="aviso ens" id="a-ensayo" hidden>Modo ensayo: los participantes son ficticios y nada se guarda en Google Sheets.</div>
+    <div class="aviso" id="a-recuperar" hidden></div>
+
+    <div class="kpis">
+      <div class="kpi"><span>Registrados</span><b id="k-reg">--</b></div>
+      <div class="kpi"><span>Disponibles</span><b id="k-disp">--</b></div>
+      <div class="kpi"><span>Eliminados</span><b id="k-elim">0</b></div>
+      <div class="kpi"><span>Ganadores</span><b id="k-gan">0</b></div>
+      <div class="kpi"><span>Rondas completadas</span><b id="k-ron">0</b></div>
+      <div class="kpi"><span>Registro de invitados</span><b class="t" id="k-regest">--</b></div>
+    </div>
+
+    <div class="cols">
+      <div>
+        <!-- Antes de iniciar -->
+        <div class="panel" id="p-config">
+          <h2>Configurar rondas</h2>
+          <div class="rondas" id="rondas"></div>
+          <div class="fila-btn"><button class="btn2" id="b-addr" type="button">+ Agregar ronda</button></div>
+          <p class="calc" id="calc"></p>
+          <div style="height:8px"></div>
+          <button class="btn" id="b-iniciar">INICIAR RIFA</button>
+          <div class="error" id="e-config" hidden></div>
+        </div>
+        <div class="panel" id="p-consultas">
+          <h2>Consultas</h2>
+          <div class="fila-btn">
+            <button class="btn2" id="b-part" type="button">Consultar participantes</button>
+            <button class="btn2" id="b-excl" type="button">Consultar excluidos</button>
+            <button class="btn2" id="b-act" type="button">Actualizar cifras</button>
+            <button class="btn2" id="b-regest" type="button">Cerrar registro</button>
+          </div>
+          <p class="calc">Las consultas se desactivan mientras la rifa está en curso.</p>
+        </div>
+
+        <!-- Durante la rifa -->
+        <div class="panel" id="p-ronda" hidden>
+          <h2 id="r-tit">Ronda 01</h2>
+          <p class="sig" id="r-sig"></p>
+          <button class="btn" id="b-principal"></button>
+          <div class="ctrl">
+            <button class="btn2" id="b-anim">Iniciar animación</button>
+            <button class="btn2" id="b-pausa">Pausar animación</button>
+            <button class="btn2" id="b-sel">Realizar selección</button>
+            <button class="btn2" id="b-rev">Revelar resultado</button>
+            <button class="btn2" id="b-finr">Finalizar ronda</button>
+            <button class="btn2" id="b-sigr">Iniciar siguiente ronda</button>
+            <button class="btn2 ancho" id="b-finrifa">Finalizar rifa</button>
+          </div>
+          <div class="error" id="e-ronda" hidden></div>
+          <div class="ronda-lista" id="r-lista"></div>
+        </div>
+
+        <!-- Al terminar -->
+        <div class="panel" id="p-fin" hidden>
+          <h2>Resultados</h2>
+          <p class="sig">Estado del envío: <b id="envio-est">--</b></p>
+          <button class="btn" id="b-enviar" disabled>ENVIAR RESULTADOS</button>
+          <p class="calc" id="envio-nota">El envío a Google Sheets se habilita en la Fase 6. Mientras tanto, exporta el respaldo.</p>
+          <div class="fila-btn">
+            <button class="btn2" id="b-exp" type="button">Exportar respaldo</button>
+            <button class="btn2" id="b-nueva" type="button">Nueva rifa</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="previa-bar"><h2 style="margin:0">Pantalla de proyección</h2>
+            <button class="btn2" id="b-proy" type="button">Abrir en otra ventana</button></div>
+          <div class="previa"><iframe id="previa" src="proyeccion.html" title="Vista previa de la proyección"></iframe></div>
+        </div>
+        <div class="panel">
+          <h2>Historial <small id="h-id"></small></h2>
+          <div class="scroll"><table class="hist"><thead><tr><th>Ronda</th><th>Orden</th><th>Nombre</th><th>Resultado</th><th>Hora</th></tr></thead><tbody id="hist"></tbody></table></div>
+          <p class="vacio" id="hist-v">Aún no hay selecciones.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><h3 id="dlg-t"></h3><div class="scroll" id="dlg-c"></div><div class="fila-btn"><button class="btn2" id="dlg-x" type="button">Cerrar</button></div></dialog>
+
+<script>
+window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7IX_AKzthMADTbNZvZKZhPkQRRiM0RLOATbY726vL2ya_4NiHL4KV-YeEqf2X/exec', TIEMPO_ESPERA_MS: 30000 };
+</script>
+<script src="../compartido/contrato.js"></script>
+<script src="motor.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
