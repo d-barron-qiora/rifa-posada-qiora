@@ -89,6 +89,25 @@ h1{margin:0;font-weight:900;font-size:clamp(30px,8.6vw,38px);line-height:1.04;le
 .prevista{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px}
 .prevista b{width:100%;text-align:center;font-weight:500;color:var(--oro-cla)}
 .prevista button{font:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--gris-desc) 60%,transparent);background:transparent;color:var(--blanco);cursor:pointer}
+.enlace{appearance:none;background:none;border:0;font:inherit;font-weight:500;font-size:15px;color:var(--oro-cla);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:10px;align-self:center}
+/* Tómbola para invitados */
+.tb-ronda{margin:0 0 4px;text-align:center;font-weight:900;font-size:20px;letter-spacing:.08em}
+.tb-sub{margin:0 0 14px;text-align:center;color:var(--gris-texto);font-size:15px}
+.tb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.tb-stats div{border:1.5px solid var(--linea);border-radius:12px;padding:10px 6px;text-align:center}
+.tb-stats b{display:block;font-weight:900;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tb-stats span{font-size:12px;color:var(--gris-desc)}
+.tb-ult{border-radius:16px;padding:18px 14px;text-align:center;background:color-mix(in srgb,var(--negro) 5%,var(--blanco));margin-bottom:16px}
+.tb-ult.gana{background:linear-gradient(180deg,var(--oro-cla),var(--oro))}
+.tb-ult small{display:block;font-size:12px;letter-spacing:.14em;color:var(--gris-texto);font-weight:500}
+.tb-ult strong{display:block;font-weight:900;font-size:24px;line-height:1.15;margin:6px 0;overflow-wrap:anywhere}
+.tb-ult em{font-style:normal;font-weight:900;font-size:18px;letter-spacing:.02em}
+.tb-tit{margin:0 0 8px;font-weight:900;font-size:15px;letter-spacing:.08em}
+.tb-lista{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.tb-lista li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--linea);padding-bottom:6px}
+.tb-lista li span{color:var(--gris-desc);font-size:13px;white-space:nowrap}
+.tb-lista li b{font-weight:500;overflow-wrap:anywhere}
+.tb-yo{border:2px solid var(--oro-osc);border-radius:12px;padding:10px 12px;margin:0 0 16px;font-size:15px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -136,6 +155,21 @@ h1{margin:0;font-weight:900;font-size:clamp(30px,8.6vw,38px);line-height:1.04;le
       <!-- Resultado (se llena por script) -->
       <div id="resultado" class="res" hidden></div>
     </section>
+
+    <!-- Tómbola para invitados: se consulta una vez al abrir y cada vez que el invitado toca Actualizar. -->
+    <section class="boleto" id="tombola" aria-live="polite" hidden>
+      <header class="cab">
+        <img class="logo" src="assets/marca/logo-qiora.png" alt="QIORA" width="141" height="58">
+        <p class="evento">POSADA QIORA</p>
+        <h1>LA GRAN RIFA NAVIDEÑA</h1>
+      </header>
+      <div class="perfo" aria-hidden="true"></div>
+      <div id="tb-cuerpo"></div>
+      <button class="btn" id="tb-actualizar" type="button">ACTUALIZAR</button>
+      <p class="nota" id="tb-hora"></p>
+    </section>
+    <button class="enlace" id="ir-tombola" type="button" hidden>Ver la tómbola</button>
+    <button class="enlace" id="ir-registro" type="button" hidden>Ir al registro</button>
 
     <div class="prevista" id="prevista" hidden>
       <b>Vista previa de diseño. No se envía ni se guarda nada.</b>
@@ -191,6 +225,7 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
     }
     form.hidden = true; res.hidden = false;
     const otra = '<button class="btn sec" type="button" data-accion="otra">Registrar a otra persona</button>';
+    const verTb = '<button class="btn sec" type="button" data-accion="tombola">Ver la tómbola</button>';
     const H = {
       exito: () => `<div class="sello">${ICONO.estrella}</div>
         <h2>${esc(C.MENSAJES.EXITO_TITULO)}</h2><p>${esc(C.MENSAJES.EXITO_TEXTO)}</p>
@@ -198,13 +233,13 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
         <dl class="talon"><dt>Nombre</dt><dd>${esc(d.nombreCompleto)}</dd>
         <dt>Folio</dt><dd class="folio">${esc(d.idParticipante)}</dd>
         ${d.fechaRegistro ? `<dt>Registro</dt><dd>${esc(d.fechaRegistro)}</dd>` : ''}</dl>
-        ${d.ejemplo ? '<p class="nota">Datos de ejemplo.</p>' : ''}${otra}`,
+        ${d.ejemplo ? '<p class="nota">Datos de ejemplo.</p>' : ''}${verTb}${otra}`,
       duplicado: () => `<div class="sello neutro">${ICONO.info}</div><h2>Ya estás en la rifa</h2>
         <p>${esc(C.MENSAJES.DUPLICADO)}</p>${otra}`,
       excluido: () => `<div class="sello neutro">${ICONO.info}</div><h2>Registro no disponible</h2>
         <p>${esc(C.MENSAJES.EXCLUIDO)}</p>${otra}`,
       cerrado: () => `<div class="sello">${ICONO.ok}</div><h2>Registro finalizado</h2>
-        <p>${esc(C.MENSAJES.CERRADO)}</p>`,
+        <p>${esc(C.MENSAJES.CERRADO)}</p>${verTb}`,
       incierto: () => `<div class="sello neutro">${ICONO.info}</div><h2>No recibimos confirmación</h2>
         <p>La conexión se interrumpió y no sabemos si tu registro llegó. Comprobarlo es seguro: no se duplicará.</p>
         <div class="perfo" aria-hidden="true"></div>
@@ -265,7 +300,7 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
         case C.CODIGO.YA_PROCESADO: fin(); store.set('rifa.ultimo', r.datos); return mostrar('exito', r.datos);
         case C.CODIGO.DUPLICADO: fin(); return mostrar('duplicado');
         case C.CODIGO.EXCLUIDO: fin(); return mostrar('excluido');
-        case C.CODIGO.REGISTRO_CERRADO: fin(); return mostrar('cerrado');
+        case C.CODIGO.REGISTRO_CERRADO: fin(); registroAbierto = false; return mostrar('cerrado');
         case C.CODIGO.DATOS_INVALIDOS: fin(); mostrar('form'); return marcarErrores(r.datos?.errores || {});
         default: return mostrar('error', { mensaje: r.mensaje, codigoError: r.codigoError });
       }
@@ -303,6 +338,7 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
     const a = ev.target.closest('[data-accion]')?.dataset.accion;
     if (a === 'comprobar' && ultimoEnvio) registrar(ultimoEnvio);
     if (a === 'volver') mostrar('form');
+    if (a === 'tombola') location.hash = '#tombola';
     if (a === 'otra') { form.reset(); ultimoEnvio = null; mostrar('form'); $('nombre').focus(); }
   });
 
@@ -320,6 +356,87 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
   });
   addEventListener('hashchange', vistaPrevia);
   vistaPrevia();
+
+  /* ── Tómbola para invitados ───────────────────────────────────────
+     Sin consultas automáticas: una al abrir la página y otra cada vez que el
+     invitado toca ACTUALIZAR (con pausa mínima entre toques). El servidor sólo
+     lee una copia en caché que publica el panel; nunca lee la hoja ni envía
+     nombres que aún no se revelan en la pantalla grande. */
+  let registroAbierto = true, tombola = null, consultado = false;
+  const PAUSA_MS = 10000;
+  const boleto = document.querySelector('.boleto:not(#tombola)');
+
+  function pantalla() {
+    if (location.hash === '#vista-previa') return;
+    const verTombola = location.hash === '#tombola' || (location.hash !== '#registro' && consultado && (!registroAbierto || tombola));
+    $('tombola').hidden = !verTombola; boleto.hidden = verTombola;
+    $('ir-tombola').hidden = verTombola || !CFG.API_URL;
+    $('ir-registro').hidden = !verTombola || !registroAbierto;
+    if (verTombola) pintarTombola();
+  }
+
+  function pintarTombola() {
+    const v = tombola, cuerpo = $('tb-cuerpo');
+    if (!consultado) { cuerpo.innerHTML = '<p class="tb-sub"><span class="giro"></span>Consultando la tómbola…</p>'; return; }
+    if (!v) {
+      cuerpo.innerHTML = `<div class="res"><div class="sello">${ICONO.estrella}</div><h2>La rifa está por comenzar</h2>
+        <p>Mira la pantalla principal. Cuando empiece, toca ACTUALIZAR para ver aquí los resultados.</p></div><div class="perfo" aria-hidden="true"></div>`;
+      return;
+    }
+    const res = v.resultados || [], fin = v.estado === 'FINALIZADA';
+    const ganadores = res.filter(r => r.resultado === 'GANADOR');
+    const ult = res[res.length - 1];
+    const ultHtml = ult
+      ? (ult.resultado === 'GANADOR'
+        ? `<div class="tb-ult gana"><small>RONDA ${ult.ronda} · ¡FELICIDADES!</small><strong>${esc(ult.nombreCompleto)}</strong><em>¡ERES EL GANADOR!</em></div>`
+        : `<div class="tb-ult"><small>RONDA ${ult.ronda} · ÚLTIMA SELECCIÓN</small><strong>${esc(ult.nombreCompleto)}</strong><em>¡SUERTE A LA PRÓXIMA!</em></div>`)
+      : '<div class="tb-ult"><small>TÓMBOLA LISTA</small><strong>Aún no hay selecciones</strong></div>';
+    /* Si este teléfono registró a alguien, se le dice cómo va (sólo con lo ya revelado). */
+    const mio = store.get('rifa.ultimo')?.nombreCompleto;
+    let yo = '';
+    if (mio) {
+      const m = res.find(r => r.nombreCompleto === mio);
+      yo = `<p class="tb-yo"><b>${esc(mio)}</b><br>${m ? (m.resultado === 'GANADOR' ? '¡FELICIDADES! ¡ERES EL GANADOR!' : `Seleccionado en la ronda ${m.ronda}. ¡SUERTE A LA PRÓXIMA!`) : (fin ? 'Gracias por participar.' : 'Sigues participando. ¡Mucha suerte!')}</p>`;
+    }
+    const recientes = res.filter(r => r.ronda === v.ronda).slice(-8).reverse();
+    cuerpo.innerHTML = `
+      <p class="tb-ronda">${fin ? 'RIFA FINALIZADA' : 'RONDA ' + String(v.ronda).padStart(2, '0') + ' DE ' + String(v.totalRondas).padStart(2, '0')}</p>
+      <p class="tb-sub">${fin ? '¡Gracias por participar!' : `Selección ${Math.min(v.seleccion, v.seleccionesRonda)} de ${v.seleccionesRonda}`}</p>
+      ${fin ? '' : `<div class="tb-stats"><div><b>${v.eliminaciones}</b><span>Eliminaciones</span></div>
+        <div><b>${v.disponibles}</b><span>Disponibles</span></div><div><b>${ganadores.length}</b><span>Ganadores</span></div></div>`}
+      ${yo}${ultHtml}
+      ${ganadores.length ? `<p class="tb-tit">GANADORES</p><ol class="tb-lista">${ganadores.map(g => `<li><span>Ronda ${g.ronda}</span><b>${esc(g.nombreCompleto)}</b></li>`).join('')}</ol>` : ''}
+      ${!fin && recientes.length ? `<p class="tb-tit">EN ESTA RONDA</p><ol class="tb-lista">${recientes.map(r => `<li><span>#${r.orden}</span><b>${esc(r.nombreCompleto)}</b></li>`).join('')}</ol>` : ''}
+      <div class="perfo" aria-hidden="true"></div>`;
+  }
+
+  let bloqueo = null;
+  async function consultarTombola() {
+    if (!CFG.API_URL) return;
+    const b = $('tb-actualizar');
+    b.disabled = true; b.innerHTML = '<span class="giro"></span>ACTUALIZANDO…';
+    try {
+      const r = await llamarApi({ accion: 'obtenerVistaPublica', version: C.VERSION_CONTRATO });
+      if (r.ok) {
+        registroAbierto = !!r.datos.registroAbierto; tombola = r.datos.tombola || null; consultado = true;
+        $('tb-hora').textContent = 'Actualizado a las ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } else { $('tb-hora').textContent = 'No se pudo actualizar. Intenta de nuevo en unos segundos.'; }
+    } catch (e) {
+      $('tb-hora').textContent = 'Sin conexión. Intenta de nuevo en unos segundos.';
+    }
+    consultado = true;
+    pantalla();
+    b.innerHTML = 'ACTUALIZAR';
+    clearTimeout(bloqueo);
+    bloqueo = setTimeout(() => { b.disabled = false; }, PAUSA_MS);
+  }
+
+  $('tb-actualizar').addEventListener('click', consultarTombola);
+  $('ir-tombola').addEventListener('click', () => { location.hash = '#tombola'; });
+  $('ir-registro').addEventListener('click', () => { location.hash = '#registro'; });
+  addEventListener('hashchange', pantalla);
+  pantalla();
+  consultarTombola(); // una sola consulta al abrir
 }
 </script>
 </body>

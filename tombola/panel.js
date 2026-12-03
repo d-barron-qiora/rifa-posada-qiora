@@ -45,7 +45,7 @@
         body: JSON.stringify(Object.assign({ accion, version: C.VERSION_CONTRATO, token: sesion && sesion.token }, extra || {})) });
       const j = await r.json();
       conexion('ok', 'en línea');
-      if (j.codigo === 'NO_AUTORIZADO' && accion !== 'iniciarSesion') { cerrarLocal('La sesión expiró. Inicia sesión de nuevo.'); }
+      if (j.codigo === 'NO_AUTORIZADO' && accion !== 'iniciarSesion' && accion !== 'publicarVista') { cerrarLocal('La sesión expiró. Inicia sesión de nuevo.'); }
       return j;
     } catch (e) {
       conexion('mal', 'sin respuesta');
@@ -181,18 +181,37 @@
       } else { lista = ficticios; }
       rifa = M.crear(config, lista, meta);
       guardar(); pintar(); difundir();
+      publicarVista();
     } catch (e) {
       mostrarError('e-config', e.message + ' La rifa no se inició; puedes reintentar.');
     } finally { b.disabled = false; b.textContent = 'INICIAR RIFA'; }
   };
 
   /* ── Acciones de la tómbola ──────────────────────────────────────── */
+  /* Vista para los teléfonos de los invitados: se publica sólo en momentos clave
+     (inicio, cada revelación, fin de ronda, fin de rifa). Nunca lleva lo no revelado.
+     Va a CacheService, no a Google Sheets. Si falla, la rifa sigue igual. */
+  const PUBLICAR = new Set([M.iniciarRonda, M.revelar, M.finalizarRonda, M.finalizarRifa]);
+  async function publicarVista() {
+    if (modo !== 'real' || !rifa || !sesion) return;
+    const r = M.rondaActual(rifa);
+    const vista = {
+      idEjecucion: rifa.idEjecucion, estado: rifa.estado,
+      ronda: r ? r.numero : 0, totalRondas: rifa.rondas.length, eliminaciones: r ? r.eliminaciones : 0,
+      seleccion: r ? M.seleccionesDe(rifa, r.numero).length : 0, seleccionesRonda: r ? r.eliminaciones + 1 : 0,
+      disponibles: rifa.disponibles.length + (rifa.pendiente ? 1 : 0),
+      resultados: rifa.selecciones.map(x => ({ ronda: x.ronda, orden: x.orden, nombreCompleto: x.nombreCompleto, resultado: x.resultado }))
+    };
+    try { await api('publicarVista', { vista }); } catch (e) { /* la proyección y la rifa no dependen de esto */ }
+  }
+
   let respaldoFreno = null;
   function aplicar(op) {
     $('e-ronda').hidden = true;
     try {
       rifa = op(rifa);
       guardar(); pintar(); difundir();
+      if (PUBLICAR.has(op)) publicarVista();
       if (rifa.animacion === M.ANIM.DESACELERANDO) {
         clearTimeout(respaldoFreno); // si ninguna pantalla responde, se marca detenida a los 7 s
         respaldoFreno = setTimeout(() => { if (rifa && rifa.animacion === M.ANIM.DESACELERANDO) aplicar(M.marcarDetenida); }, 7000);
