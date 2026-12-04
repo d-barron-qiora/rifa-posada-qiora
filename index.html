@@ -368,7 +368,7 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
 
   function pantalla() {
     if (location.hash === '#vista-previa') return;
-    const verTombola = location.hash === '#tombola' || (location.hash !== '#registro' && consultado && (!registroAbierto || tombola));
+    const verTombola = location.hash === '#tombola' || (location.hash !== '#registro' && consultado && (!registroAbierto || (tombola && tombola.estado === 'EN CURSO')));
     $('tombola').hidden = !verTombola; boleto.hidden = verTombola;
     $('ir-tombola').hidden = verTombola || !CFG.API_URL;
     $('ir-registro').hidden = !verTombola || !registroAbierto;
@@ -418,7 +418,7 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
     try {
       const r = await llamarApi({ accion: 'obtenerVistaPublica', version: C.VERSION_CONTRATO });
       if (r.ok) {
-        registroAbierto = !!r.datos.registroAbierto; tombola = r.datos.tombola || null; consultado = true;
+        registroAbierto = !!r.datos.registroAbierto; tombola = r.datos.tombola && r.datos.tombola.estado !== 'SIN_RIFA' ? r.datos.tombola : null; consultado = true;
         $('tb-hora').textContent = 'Actualizado a las ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       } else { $('tb-hora').textContent = 'No se pudo actualizar. Intenta de nuevo en unos segundos.'; }
     } catch (e) {

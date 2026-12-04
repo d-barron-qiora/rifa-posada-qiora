@@ -286,6 +286,7 @@
     }
     b.dataset.confirmar = ''; b.textContent = 'Nueva rifa';
     LS.del(claveRifa()); rifa = null; $('a-recuperar').hidden = true; pintar(); difundir();
+    if (modo === 'real' && sesion) api('publicarVista', { vista: { estado: 'SIN_RIFA' } }).catch(() => {}); // los teléfonos vuelven al registro
     actualizarCifras();
   };
 
