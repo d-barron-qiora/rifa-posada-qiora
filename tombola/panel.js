@@ -29,7 +29,7 @@
   let rifa = null;           // estado del motor
   let resumen = null;        // cifras del servidor antes de iniciar
   let ficticios = null;
-  let config = LS.get('rifa.config') || [{ eliminaciones: 3 }];
+  let elimContexto = '';     // para no pisar lo que escribe el administrador
   const claveRifa = () => 'rifa.ejecucion.' + modo;
 
   /* ── Backend ─────────────────────────────────────────────────────── */
@@ -143,35 +143,15 @@
     } catch (e) { mostrarError('e-config', e.message); }
   };
 
-  /* ── Configuración de rondas ─────────────────────────────────────── */
-  function pintarConfig() {
-    $('rondas').innerHTML = config.map((r, i) => `<div class="rd"><b>RONDA ${dos(i + 1)}</b>
-      <label style="margin:0"><span class="calc" style="margin:0 0 4px;display:block">Personas a eliminar</span>
-      <input type="number" min="0" max="100" step="1" inputmode="numeric" data-i="${i}" value="${esc(r.eliminaciones)}" aria-label="Personas a eliminar en la ronda ${i + 1}"></label>
-      <button class="x" data-quitar="${i}" title="Quitar ronda" aria-label="Quitar ronda ${i + 1}" ${config.length < 2 ? 'disabled' : ''}>×</button></div>`).join('');
-    pintarCalc();
-  }
+  /* ── Antes de iniciar ────────────────────────────────────────────── */
   function pintarCalc() {
-    const nec = config.reduce((a, r) => a + (Number(r.eliminaciones) || 0) + 1, 0);
     const disp = resumen ? resumen.participantes : null;
-    $('calc').textContent = `Se necesitan ${nec} participantes para ${config.length} ronda${config.length > 1 ? 's' : ''}` +
-      (disp != null ? ` · hay ${disp} disponibles.` : '.') + ' En cada ronda, la persona que sale después de las eliminaciones es la ganadora.';
+    $('calc').textContent = disp != null ? `Hay ${disp} participantes disponibles para la tómbola.` : '';
   }
-  $('rondas').addEventListener('input', ev => {
-    const i = ev.target.dataset.i; if (i == null) return;
-    config[i] = { eliminaciones: ev.target.value === '' ? '' : Number(ev.target.value) }; LS.set('rifa.config', config);
-    pintarCalc();
-  });
-  $('rondas').addEventListener('click', ev => {
-    const q = ev.target.dataset.quitar; if (q == null) return;
-    config.splice(Number(q), 1); LS.set('rifa.config', config); pintarConfig();
-  });
-  $('b-addr').onclick = () => { config.push({ eliminaciones: 3 }); LS.set('rifa.config', config); pintarConfig(); };
 
   /* ── INICIAR RIFA: única consulta de participantes ───────────────── */
   $('b-iniciar').onclick = async () => {
     const b = $('b-iniciar'); $('e-config').hidden = true;
-    try { M.normalizarRondas(config); } catch (e) { return mostrarError('e-config', e.message); }
     b.disabled = true; b.textContent = 'CARGANDO PARTICIPANTES…';
     try {
       let lista, meta = { modo };
@@ -180,7 +160,7 @@
         if (!r.ok) throw new Error(r.mensaje || 'El servidor no entregó la lista de participantes.');
         lista = r.datos.participantes; meta.huellaLista = r.datos.huellaLista;
       } else { lista = ficticios; }
-      rifa = M.crear(config, lista, meta);
+      rifa = M.crear(lista, meta);
       guardar(); pintar(); difundir();
       publicarVista();
     } catch (e) {
@@ -192,7 +172,7 @@
   /* Vista para los teléfonos de los invitados: se publica sólo en momentos clave
      (inicio, cada revelación, fin de ronda, fin de rifa). Nunca lleva lo no revelado.
      Va a CacheService, no a Google Sheets. Si falla, la rifa sigue igual. */
-  const PUBLICAR = new Set([M.iniciarRonda, M.revelar, M.finalizarRonda, M.finalizarRifa]);
+  const PUBLICAR = new Set([M.revelar, M.finalizarRifa]);
   async function publicarVista() {
     if (modo !== 'real' || !rifa || !sesion) return;
     const r = M.rondaActual(rifa);
@@ -210,39 +190,81 @@
   function aplicar(op) {
     $('e-ronda').hidden = true;
     try {
+      const rondasAntes = rifa.rondas.length;
       rifa = op(rifa);
       guardar(); pintar(); difundir();
-      if (PUBLICAR.has(op)) publicarVista();
+      if (PUBLICAR.has(op) || rifa.rondas.length > rondasAntes) publicarVista(); // también al abrir cada ronda
       if (rifa.animacion === M.ANIM.DESACELERANDO) {
         clearTimeout(respaldoFreno); // si ninguna pantalla responde, se marca detenida a los 7 s
         respaldoFreno = setTimeout(() => { if (rifa && rifa.animacion === M.ANIM.DESACELERANDO) aplicar(M.marcarDetenida); }, 7000);
       }
     } catch (e) { mostrarError('e-ronda', e.message); }
   }
-  $('b-anim').onclick = () => aplicar(M.iniciarAnimacion);
+  /* Eliminaciones: se leen del campo en el momento de iniciar la animación. */
+  const leerElim = () => { const v = $('n-elim').value.trim(); return v === '' ? '' : Number(v); };
+  const animar = s => {
+    const e = leerElim(), t = M.iniciarAnimacion(s, e);
+    LS.set('rifa.elim', e); // la siguiente ronda propone el mismo número
+    return t;
+  };
+  $('n-elim').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !$('b-anim').disabled) aplicar(animar); });
+  $('elim-menos').onclick = () => { $('n-elim').value = Math.max(0, (Number($('n-elim').value) || 0) - 1); pintarNotaElim(); };
+  $('elim-mas').onclick = () => { $('n-elim').value = Math.min(M.MAX_ELIMINACIONES, (Number($('n-elim').value) || 0) + 1); pintarNotaElim(); };
+  $('n-elim').addEventListener('input', pintarNotaElim);
+  $('b-anim').onclick = () => aplicar(animar);
   $('b-pausa').onclick = () => aplicar(rifa.animacion === M.ANIM.PAUSADA ? M.reanudarAnimacion : M.pausarAnimacion);
   $('b-sel').onclick = () => aplicar(M.seleccionar);
   $('b-rev').onclick = () => aplicar(M.revelar);
-  $('b-finr').onclick = () => aplicar(M.finalizarRonda);
-  $('b-sigr').onclick = () => aplicar(M.iniciarRonda);
   $('b-finrifa').onclick = () => aplicar(M.finalizarRifa);
   $('b-principal').onclick = () => { const s = siguiente(); if (s && s.op) aplicar(s.op); };
 
+  const rondaAbierta = () => { const r = rifa && M.rondaActual(rifa); return r && r.estado === M.RONDA.EN_CURSO ? r : null; };
+
   function siguiente() {
     if (!rifa || rifa.estado !== M.ESTADO.EN_CURSO) return null;
-    const r = M.rondaActual(rifa), hechas = M.seleccionesDe(rifa, r.numero).length, tot = r.eliminaciones + 1;
-    const a = rifa.animacion;
-    if (r.estado === M.RONDA.COMPLETA) {
-      return rifa.rondaActual + 1 < rifa.rondas.length
-        ? { txt: 'INICIAR SIGUIENTE RONDA', op: M.iniciarRonda, ayuda: 'La ronda ' + dos(r.numero) + ' terminó.' }
-        : { txt: 'FINALIZAR RIFA', op: M.finalizarRifa, ayuda: 'Todas las rondas están completas.' };
+    const r = rondaAbierta(), a = rifa.animacion;
+    if (a === M.ANIM.GIRANDO) {
+      const hechas = M.seleccionesDe(rifa, r.numero).length, tot = r.eliminaciones + 1;
+      return { txt: 'REALIZAR SELECCIÓN', op: M.seleccionar, ayuda: `Selección ${hechas + 1} de ${tot}${hechas + 1 === tot ? ': esta persona será la ganadora' : ': esta persona será eliminada'}.` };
     }
-    if (a === M.ANIM.GIRANDO) return { txt: 'REALIZAR SELECCIÓN', op: M.seleccionar, ayuda: `Selección ${hechas + 1} de ${tot}${hechas + 1 === tot ? ': esta persona será la ganadora' : ': esta persona será eliminada'}.` };
     if (a === M.ANIM.PAUSADA) return { txt: 'REANUDAR ANIMACIÓN', op: M.reanudarAnimacion, ayuda: 'Animación en pausa.' };
     if (a === M.ANIM.DESACELERANDO) return { txt: 'DETENIENDO LA TÓMBOLA…', op: null, ayuda: 'El resultado está oculto hasta que lo reveles.' };
     if (a === M.ANIM.LISTA) return { txt: 'REVELAR RESULTADO', op: M.revelar, ayuda: 'La tómbola se detuvo. Revela cuando estés listo.' };
-    if (hechas >= tot) return { txt: 'FINALIZAR RONDA', op: M.finalizarRonda, ayuda: 'La ronda ya tiene ganador.' };
-    return { txt: 'INICIAR ANIMACIÓN', op: M.iniciarAnimacion, ayuda: `Selección ${hechas + 1} de ${tot} · ${r.eliminaciones} ${r.eliminaciones === 1 ? 'eliminación' : 'eliminaciones'} antes del ganador.` };
+    if (!rifa.disponibles.length) return { txt: 'FINALIZAR RIFA', op: M.finalizarRifa, ayuda: 'Ya no quedan participantes en la tómbola.' };
+    if (r) {
+      const hechas = M.seleccionesDe(rifa, r.numero).length;
+      return { txt: 'INICIAR ANIMACIÓN', op: animar, ayuda: `Ronda ${dos(r.numero)} en curso · van ${hechas} de ${r.eliminaciones} eliminaciones.` };
+    }
+    const prev = M.rondaActual(rifa);
+    return { txt: 'INICIAR ANIMACIÓN', op: animar, ayuda: (prev ? `La ronda ${dos(prev.numero)} terminó. ` : '') + `Escribe cuántas personas eliminar en la ronda ${dos(rifa.rondas.length + 1)} e inicia la animación.` };
+  }
+
+  /* Campo de eliminaciones: se propone el número de la ronda abierta, o el último usado. */
+  function pintarElim() {
+    const r = rondaAbierta(), a = rifa.animacion;
+    const ctx = r ? 'r' + r.numero + ':' + r.eliminaciones : 'nueva' + rifa.rondas.length;
+    if (ctx !== elimContexto) {
+      elimContexto = ctx;
+      const ult = LS.get('rifa.elim');
+      $('n-elim').value = r ? r.eliminaciones : (Number.isInteger(ult) ? ult : 3);
+    }
+    const editable = rifa.estado === M.ESTADO.EN_CURSO && a === M.ANIM.DETENIDA && !rifa.pendiente && rifa.disponibles.length > 0;
+    ['n-elim', 'elim-menos', 'elim-mas'].forEach(id => { $(id).disabled = !editable; });
+    $('elim').classList.toggle('bloq', !editable);
+    $('elim-l').textContent = `Personas a eliminar en la ronda ${dos(r ? r.numero : rifa.rondas.length + 1)}`;
+    pintarNotaElim();
+  }
+  function pintarNotaElim() {
+    if (!rifa) return;
+    const r = rondaAbierta(), v = leerElim(), disp = rifa.disponibles.length;
+    const hechas = r ? M.seleccionesDe(rifa, r.numero).length : 0;
+    let t;
+    if (rifa.animacion !== M.ANIM.DETENIDA || rifa.pendiente) t = 'Se puede cambiar antes de iniciar la siguiente animación.';
+    else if (v === '' || !Number.isInteger(v) || v < 0) t = 'Escribe un número entero (0 = la primera persona que salga gana).';
+    else if (v < hechas) t = `En esta ronda ya se eliminaron ${hechas}. El mínimo es ${hechas}.`;
+    else if (v - hechas + 1 > disp) t = `Sólo quedan ${disp} participantes: el máximo para esta ronda es ${hechas + disp - 1}.`;
+    else t = `La persona número ${v + 1} en salir será la ganadora` + (r ? ` (van ${hechas} ${hechas === 1 ? "eliminación" : "eliminaciones"}).` : '.') + ` Quedan ${disp} participantes.`;
+    $('elim-nota').textContent = t;
   }
 
   /* ── Resultados ──────────────────────────────────────────────────── */
@@ -289,25 +311,26 @@
     $('k-disp').textContent = rifa ? rifa.disponibles.length + (rifa.pendiente ? 1 : 0) : (resumen ? resumen.participantes : '--');
     $('k-elim').textContent = rifa ? sel.length - gan : (resumen ? resumen.eliminados : 0);
     $('k-gan').textContent = rifa ? gan : (resumen ? resumen.ganadores : 0);
-    $('k-ron').textContent = rifa ? rifa.rondas.filter(r => r.estado === M.RONDA.COMPLETA).length + ' de ' + rifa.rondas.length : 0;
+    $('k-ron').textContent = rifa ? rifa.rondas.filter(r => r.estado === M.RONDA.COMPLETA).length : 0;
     $('k-regest').textContent = !resumen ? '--' : resumen.estadoRegistro === 'REGISTRO_ABIERTO' ? 'Abierto' : resumen.estadoRegistro === 'REGISTRO_CERRADO' ? 'Cerrado' : resumen.estadoRegistro === 'ENSAYO' ? 'No aplica (ensayo)' : resumen.estadoRegistro;
 
-    if (!rifa) pintarConfig();
+    if (!rifa) pintarCalc();
     if (enCurso) {
-      const r = M.rondaActual(rifa), s = siguiente();
-      $('r-tit').textContent = `RONDA ${dos(r.numero)} · personas a eliminar: ${r.eliminaciones}`;
+      const r = rondaAbierta(), s = siguiente(), a = rifa.animacion;
+      $('r-tit').textContent = r ? `RONDA ${dos(r.numero)} · personas a eliminar: ${r.eliminaciones}` : `RONDA ${dos(rifa.rondas.length + 1)} · por iniciar`;
       $('r-sig').innerHTML = esc(s.ayuda) + (rifa.pendiente ? ' <b>Resultado oculto.</b>' : '');
       $('b-principal').textContent = s.txt; $('b-principal').disabled = !s.op;
-      const a = rifa.animacion, hechas = M.seleccionesDe(rifa, r.numero).length, tot = r.eliminaciones + 1;
-      $('b-anim').disabled = !(a === M.ANIM.DETENIDA && !rifa.pendiente && hechas < tot && r.estado === M.RONDA.EN_CURSO);
+      pintarElim();
+      $('b-anim').disabled = !(a === M.ANIM.DETENIDA && !rifa.pendiente && rifa.disponibles.length > 0);
       $('b-pausa').disabled = !(a === M.ANIM.GIRANDO || a === M.ANIM.PAUSADA);
       $('b-pausa').textContent = a === M.ANIM.PAUSADA ? 'Reanudar animación' : 'Pausar animación';
       $('b-sel').disabled = a !== M.ANIM.GIRANDO;
       $('b-rev').disabled = a !== M.ANIM.LISTA;
-      $('b-finr').disabled = !(r.estado === M.RONDA.EN_CURSO && hechas >= tot && !rifa.pendiente);
-      $('b-sigr').disabled = !(r.estado === M.RONDA.COMPLETA && rifa.rondaActual + 1 < rifa.rondas.length);
-      $('b-finrifa').disabled = rifa.rondas.some(x => x.estado !== M.RONDA.COMPLETA);
-      $('r-lista').innerHTML = rifa.rondas.map(x => `<div class="${x.numero === r.numero ? 'act' : ''}"><span>Ronda ${dos(x.numero)} · ${x.eliminaciones} ${x.eliminaciones === 1 ? 'eliminación' : 'eliminaciones'}</span><span>${esc(x.estado)}</span></div>`).join('');
+      $('b-finrifa').disabled = !!r || a !== M.ANIM.DETENIDA || !!rifa.pendiente;
+      $('r-lista').innerHTML = rifa.rondas.slice().reverse().map(x => {
+        const g = x.estado === M.RONDA.COMPLETA ? M.seleccionesDe(rifa, x.numero).find(y => y.resultado === 'GANADOR') : null;
+        return `<div class="${r && x.numero === r.numero ? 'act' : ''}"><span>Ronda ${dos(x.numero)} · ${x.eliminaciones} ${x.eliminaciones === 1 ? 'eliminación' : 'eliminaciones'}</span><span>${g ? esc(g.nombreCompleto) : esc(x.estado)}</span></div>`;
+      }).join('');
     }
     if (fin) {
       $('envio-est').textContent = rifa.modo === 'ensayo' ? 'No aplica (ensayo)' : rifa.envio.estado;

@@ -57,18 +57,23 @@ input:focus{outline:none;border-color:var(--negro);box-shadow:0 0 0 3px color-mi
 .panel{background:var(--negro-2);border:1px solid var(--negro-3);border-radius:16px;padding:18px;margin-bottom:16px}
 .panel h2{margin:0 0 12px;font-weight:900;font-size:18px}
 .panel h2 small{font-weight:500;font-size:13px;color:var(--gris-desc);margin-left:6px}
-.rondas{display:flex;flex-direction:column;gap:8px}
-.rd{display:grid;grid-template-columns:90px 1fr 36px;gap:10px;align-items:center}
-.rd b{font-weight:900}
-.rd input{background:var(--negro);color:var(--blanco);border-color:var(--negro-3);padding:8px 10px}
-.rd .x{background:none;border:0;color:var(--gris-desc);font-size:20px}
+.explica{margin:0;font-size:14px;color:var(--gris-desc);line-height:1.5}
+.explica b{color:var(--blanco);font-weight:500}
+/* Eliminaciones por ronda (se fija al iniciar la animación) */
+.elim{border:1px solid var(--negro-3);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.elim label{display:block;font-weight:500;font-size:14px;margin:0 0 8px}
+.pasos{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}
+.pasos input{background:var(--negro);color:var(--blanco);border-color:var(--negro-3);text-align:center;font-weight:900;font-size:26px;padding:6px;margin:0}
+.pasos button{font-size:24px;font-weight:900;padding:0}
+.elim .calc{margin:8px 0 0}
+.elim.bloq{opacity:.55}
 .fila-btn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .calc{font-size:13px;color:var(--gris-desc);margin-top:10px}
 .sig{font-size:13px;color:var(--gris-desc);margin:0 0 10px}
 .sig b{color:var(--oro);font-weight:500}
 .ctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .ctrl .ancho{grid-column:1/-1}
-.ronda-lista{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px}
+.ronda-lista{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px;max-height:260px;overflow:auto}
 .ronda-lista div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--negro-3)}
 .ronda-lista .act{color:var(--oro)}
 /* Proyección + historial */
@@ -134,9 +139,8 @@ dialog h3{margin:0 0 10px;font-weight:900}
       <div>
         <!-- Antes de iniciar -->
         <div class="panel" id="p-config">
-          <h2>Configurar rondas</h2>
-          <div class="rondas" id="rondas"></div>
-          <div class="fila-btn"><button class="btn2" id="b-addr" type="button">+ Agregar ronda</button></div>
+          <h2>Rondas libres</h2>
+          <p class="explica">No hay que configurar rondas antes de empezar. En cada ronda escribes <b>cuántas personas se eliminan</b> justo antes de iniciar la animación; la persona que sale después de las eliminaciones es la ganadora. Haz todas las rondas que necesites y finaliza la rifa cuando terminen.</p>
           <p class="calc" id="calc"></p>
           <div style="height:8px"></div>
           <button class="btn" id="b-iniciar">INICIAR RIFA</button>
@@ -157,14 +161,21 @@ dialog h3{margin:0 0 10px;font-weight:900}
         <div class="panel" id="p-ronda" hidden>
           <h2 id="r-tit">Ronda 01</h2>
           <p class="sig" id="r-sig"></p>
+          <div class="elim" id="elim">
+            <label for="n-elim" id="elim-l">Personas a eliminar en esta ronda</label>
+            <div class="pasos">
+              <button class="btn2" id="elim-menos" type="button" aria-label="Una menos">−</button>
+              <input type="number" id="n-elim" min="0" max="100" step="1" inputmode="numeric">
+              <button class="btn2" id="elim-mas" type="button" aria-label="Una más">+</button>
+            </div>
+            <p class="calc" id="elim-nota"></p>
+          </div>
           <button class="btn" id="b-principal"></button>
           <div class="ctrl">
             <button class="btn2" id="b-anim">Iniciar animación</button>
             <button class="btn2" id="b-pausa">Pausar animación</button>
             <button class="btn2" id="b-sel">Realizar selección</button>
             <button class="btn2" id="b-rev">Revelar resultado</button>
-            <button class="btn2" id="b-finr">Finalizar ronda</button>
-            <button class="btn2" id="b-sigr">Iniciar siguiente ronda</button>
             <button class="btn2 ancho" id="b-finrifa">Finalizar rifa</button>
           </div>
           <div class="error" id="e-ronda" hidden></div>

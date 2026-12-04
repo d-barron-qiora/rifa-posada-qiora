@@ -161,7 +161,7 @@ body.embebida .pc{display:none}
   canal.postMessage({ tipo: 'hola' });
 
   function aplicar(v) {
-    if (!v) { $('espera').hidden = false; return; }
+    if (!v) { quitarRevelacion(); $('sello').hidden = true; $('espera').hidden = false; $('espera-t').textContent = 'La tómbola comenzará en breve'; $('espera-s').textContent = 'Esperando al panel de control'; return; }
     $('ensayo').hidden = v.modo !== 'ensayo';
     $('ronda').textContent = v.ronda ? String(v.ronda).padStart(2, '0') : '--';
     $('d-elim').textContent = v.ronda ? v.eliminaciones : '--';
@@ -183,8 +183,8 @@ body.embebida .pc{display:none}
       if (v.ultimo) { $('espera').hidden = true; revelar(v.ultimo); }
       else {
         quitarRevelacion(); $('espera').hidden = false;
-        $('espera-t').textContent = v.estado === 'FINALIZADA' ? '¡Gracias por participar!' : v.ronda ? `Ronda ${String(v.ronda).padStart(2, '0')}` : 'La tómbola comenzará en breve';
-        $('espera-s').textContent = v.estado === 'FINALIZADA' ? 'La Gran Rifa Navideña ha concluido' : v.ronda ? 'Lista para comenzar' : 'Esperando al panel de control';
+        $('espera-t').textContent = v.estado === 'FINALIZADA' ? '¡Gracias por participar!' : `Ronda ${String(v.ronda || 1).padStart(2, '0')}`;
+        $('espera-s').textContent = v.estado === 'FINALIZADA' ? 'La Gran Rifa Navideña ha concluido' : 'Lista para comenzar';
       }
     }
     anim = a;

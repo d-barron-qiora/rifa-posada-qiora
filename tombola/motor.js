@@ -7,11 +7,16 @@
  *
  * La selección aleatoria se delega en RifaContrato.seleccionarAleatorio
  * (crypto.getRandomValues), aislada para poder moverla al backend más adelante.
+ *
+ * Sorteos libres: no se configuran rondas de antemano. Cada vez que el
+ * administrador inicia la animación indica cuántas personas se eliminan en la
+ * ronda; si no hay una ronda abierta, se crea la siguiente. Al revelar al
+ * ganador, la ronda se cierra sola.
  */
 (function (global) {
   'use strict';
   var C = global.RifaContrato;
-  var VERSION_ESTADO = 1;
+  var VERSION_ESTADO = 2; // 2 = sorteos libres (las rondas se crean al iniciar la animación)
 
   var ESTADO = { EN_CURSO: 'EN CURSO', FINALIZADA: 'FINALIZADA' };
   var RONDA = { PENDIENTE: 'PENDIENTE', EN_CURSO: 'EN CURSO', COMPLETA: 'COMPLETA' };
@@ -39,28 +44,21 @@
   }
   function rondaActual(s) { return s.rondaActual >= 0 ? s.rondas[s.rondaActual] : null; }
   function seleccionesDe(s, numero) { return s.selecciones.filter(function (x) { return x.ronda === numero; }); }
-  function totalNecesario(rondas) { return rondas.reduce(function (a, r) { return a + r.eliminaciones + 1; }, 0); }
 
-  /** Valida la configuración de rondas: [{eliminaciones}] → [{numero, eliminaciones}] */
-  function normalizarRondas(config) {
-    if (!Array.isArray(config) || !config.length) falla('Configura al menos una ronda.');
-    return config.map(function (r, i) {
-      var e = Number(r.eliminaciones);
-      if (!Number.isInteger(e) || e < 0 || e > MAX_ELIMINACIONES) {
-        falla('Ronda ' + dos(i + 1) + ': la cantidad de personas a eliminar debe ser un número entero entre 0 y ' + MAX_ELIMINACIONES + '.');
-      }
-      return { numero: i + 1, eliminaciones: e };
-    });
+  function validarEliminaciones(valor) {
+    var e = valor === '' || valor == null ? NaN : Number(valor);
+    if (!Number.isInteger(e) || e < 0 || e > MAX_ELIMINACIONES) {
+      falla('La cantidad de personas a eliminar debe ser un número entero entre 0 y ' + MAX_ELIMINACIONES + '.');
+    }
+    return e;
   }
 
   /**
    * INICIAR RIFA. Recibe la lista que devolvió el servidor y la congela en memoria.
-   * @param {Array<{eliminaciones:number}>} config
    * @param {Array<{id:string, nombreCompleto:string}>} participantes
    * @param {{modo:'real'|'ensayo', huellaLista?:string, cargadoEn?:string}} meta
    */
-  function crear(config, participantes, meta) {
-    var rondas = normalizarRondas(config);
+  function crear(participantes, meta) {
     // Validar y quitar duplicados (por ID y por nombre normalizado), por si acaso.
     var ids = {}, nombres = {}, lista = [], descartados = 0;
     (participantes || []).forEach(function (p) {
@@ -72,11 +70,6 @@
       lista.push({ id: id, nombreCompleto: nombre });
     });
     if (!lista.length) falla('No hay participantes elegibles. No se puede iniciar la rifa.');
-    var necesarios = totalNecesario(rondas);
-    if (necesarios > lista.length) {
-      falla('Las rondas configuradas necesitan ' + necesarios + ' personas y sólo hay ' + lista.length +
-        ' participantes disponibles. Reduce las eliminaciones o el número de rondas.');
-    }
     var s = {
       version: VERSION_ESTADO,
       idEjecucion: C.nuevoId('EJ'),
@@ -86,7 +79,7 @@
       huellaLista: (meta && meta.huellaLista) || '',
       participantes: lista,
       disponibles: lista.map(function (p) { return p.id; }),
-      rondas: rondas.map(function (r) { return { numero: r.numero, eliminaciones: r.eliminaciones, estado: RONDA.PENDIENTE, inicio: null, fin: null }; }),
+      rondas: [],
       rondaActual: -1,
       selecciones: [],
       pendiente: null,
@@ -96,33 +89,12 @@
     };
     evento(s, 'Inicio de la rifa', s.idEjecucion + ' · modo ' + s.modo);
     evento(s, 'Participantes cargados', lista.length + ' elegibles' + (descartados ? ' · ' + descartados + ' descartados en el navegador' : ''));
-    return iniciarRonda(s);
+    return s;
   }
 
   function nombreDe(s, id) {
     for (var i = 0; i < s.participantes.length; i++) if (s.participantes[i].id === id) return s.participantes[i].nombreCompleto;
     return '';
-  }
-
-  /** Inicia la siguiente ronda pendiente. */
-  function iniciarRonda(s0) {
-    var s = copia(s0);
-    if (s.estado !== ESTADO.EN_CURSO) falla('La rifa no está en curso.');
-    if (s.pendiente) falla('Hay una selección pendiente de revelar.');
-    var actual = rondaActual(s);
-    if (actual && actual.estado !== RONDA.COMPLETA) falla('Finaliza la ronda ' + dos(actual.numero) + ' antes de iniciar la siguiente.');
-    var sig = s.rondaActual + 1;
-    if (sig >= s.rondas.length) falla('Ya no hay rondas pendientes. Puedes finalizar la rifa.');
-    var r = s.rondas[sig];
-    if (s.disponibles.length < r.eliminaciones + 1) {
-      falla('La ronda ' + dos(r.numero) + ' necesita ' + (r.eliminaciones + 1) + ' participantes y sólo quedan ' + s.disponibles.length + '.');
-    }
-    s.rondaActual = sig;
-    r.estado = RONDA.EN_CURSO;
-    r.inicio = ahora();
-    s.animacion = ANIM.DETENIDA;
-    evento(s, 'Inicio de ronda', 'Ronda ' + dos(r.numero) + ' · ' + r.eliminaciones + ' eliminaciones configuradas');
-    return s;
   }
 
   function exigirRondaEnCurso(s) {
@@ -131,11 +103,35 @@
     return r;
   }
 
-  function iniciarAnimacion(s0) {
-    var s = copia(s0), r = exigirRondaEnCurso(s);
+  /**
+   * INICIAR ANIMACIÓN con la cantidad de personas a eliminar en la ronda.
+   * - Sin ronda abierta: crea la siguiente ronda con esa cantidad.
+   * - Con ronda abierta (ya hubo eliminaciones): permite ajustar la cantidad,
+   *   nunca por debajo de las eliminaciones ya reveladas.
+   */
+  function iniciarAnimacion(s0, eliminaciones) {
+    var s = copia(s0);
+    if (s.estado !== ESTADO.EN_CURSO) falla('La rifa no está en curso.');
     if (s.pendiente) falla('Primero revela el resultado pendiente.');
-    if (seleccionesDe(s, r.numero).length >= r.eliminaciones + 1) falla('La ronda ya tiene ganador. Finalízala.');
     if (s.animacion !== ANIM.DETENIDA) falla('La animación ya está en marcha.');
+    var r = rondaActual(s), abierta = r && r.estado === RONDA.EN_CURSO;
+    var e = eliminaciones == null && abierta ? r.eliminaciones : validarEliminaciones(eliminaciones);
+    var hechas = abierta ? seleccionesDe(s, r.numero).length : 0;
+    if (!s.disponibles.length) falla('Ya no quedan participantes en la tómbola. Puedes finalizar la rifa.');
+    if (e < hechas) falla('En esta ronda ya ' + (hechas === 1 ? 'se eliminó 1 persona' : 'se eliminaron ' + hechas + ' personas') + '. Escribe ' + hechas + ' o más.');
+    var faltan = e - hechas + 1;
+    if (s.disponibles.length < faltan) {
+      falla('Para eliminar a ' + e + ' personas en esta ronda se necesitan ' + faltan + ' participantes más y sólo quedan ' + s.disponibles.length + '.');
+    }
+    if (!abierta) {
+      r = { numero: s.rondas.length + 1, eliminaciones: e, estado: RONDA.EN_CURSO, inicio: ahora(), fin: null };
+      s.rondas.push(r);
+      s.rondaActual = s.rondas.length - 1;
+      evento(s, 'Inicio de ronda', 'Ronda ' + dos(r.numero) + ' · ' + e + ' eliminaciones');
+    } else if (e !== r.eliminaciones) {
+      evento(s, 'Ajuste de eliminaciones', 'Ronda ' + dos(r.numero) + ' · de ' + r.eliminaciones + ' a ' + e);
+      r.eliminaciones = e;
+    }
     s.animacion = ANIM.GIRANDO;
     return s;
   }
@@ -199,17 +195,11 @@
     s.animacion = ANIM.DETENIDA;
     evento(s, p.resultado === C.RESULTADO.GANADOR ? 'Ganador' : 'Eliminación',
       'Ronda ' + dos(p.ronda) + ' · selección ' + p.orden + ' · ' + p.nombreCompleto + ' (' + p.idParticipante + ')');
-    return s;
-  }
-
-  function finalizarRonda(s0) {
-    var s = copia(s0), r = exigirRondaEnCurso(s);
-    if (s.pendiente) falla('Hay una selección pendiente de revelar.');
-    if (seleccionesDe(s, r.numero).length < r.eliminaciones + 1) falla('La ronda ' + dos(r.numero) + ' todavía no tiene ganador.');
-    r.estado = RONDA.COMPLETA;
-    r.fin = ahora();
-    s.animacion = ANIM.DETENIDA;
-    evento(s, 'Fin de ronda', 'Ronda ' + dos(r.numero));
+    if (p.resultado === C.RESULTADO.GANADOR) { // la ronda se cierra sola al revelar al ganador
+      var r = rondaActual(s);
+      r.estado = RONDA.COMPLETA; r.fin = ahora();
+      evento(s, 'Fin de ronda', 'Ronda ' + dos(r.numero));
+    }
     return s;
   }
 
@@ -217,8 +207,9 @@
     var s = copia(s0);
     if (s.estado !== ESTADO.EN_CURSO) falla('La rifa no está en curso.');
     if (s.pendiente) falla('Hay una selección pendiente de revelar.');
-    var incompletas = s.rondas.filter(function (r) { return r.estado !== RONDA.COMPLETA; });
-    if (incompletas.length) falla('No se puede finalizar: faltan ' + incompletas.length + ' ronda(s) por completar.');
+    if (s.animacion !== ANIM.DETENIDA) falla('Detén la animación antes de finalizar la rifa.');
+    var r = rondaActual(s);
+    if (r && r.estado === RONDA.EN_CURSO) falla('La ronda ' + dos(r.numero) + ' todavía no tiene ganador. Termínala antes de finalizar la rifa.');
     s.estado = ESTADO.FINALIZADA;
     s.fin = ahora();
     s.envio.estado = s.modo === 'real' ? ENVIO.PENDIENTE : ENVIO.NO_APLICA;
@@ -294,11 +285,11 @@
 
   global.RifaMotor = Object.freeze({
     VERSION_ESTADO: VERSION_ESTADO, ESTADO: ESTADO, RONDA: RONDA, ANIM: ANIM, ENVIO: ENVIO,
-    normalizarRondas: normalizarRondas, totalNecesario: totalNecesario,
-    crear: crear, iniciarRonda: iniciarRonda, iniciarAnimacion: iniciarAnimacion,
+    MAX_ELIMINACIONES: MAX_ELIMINACIONES, validarEliminaciones: validarEliminaciones,
+    crear: crear, iniciarAnimacion: iniciarAnimacion,
     pausarAnimacion: pausarAnimacion, reanudarAnimacion: reanudarAnimacion,
     seleccionar: seleccionar, marcarDetenida: marcarDetenida, revelar: revelar,
-    finalizarRonda: finalizarRonda, finalizarRifa: finalizarRifa,
+    finalizarRifa: finalizarRifa,
     resumen: resumen, paquete: paquete, vistaPublica: vistaPublica, verificar: verificar,
     rondaActual: rondaActual, seleccionesDe: seleccionesDe, ahora: ahora
   });

@@ -400,8 +400,8 @@ window.RIFA_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbzra7-7
     }
     const recientes = res.filter(r => r.ronda === v.ronda).slice(-8).reverse();
     cuerpo.innerHTML = `
-      <p class="tb-ronda">${fin ? 'RIFA FINALIZADA' : 'RONDA ' + String(v.ronda).padStart(2, '0') + ' DE ' + String(v.totalRondas).padStart(2, '0')}</p>
-      <p class="tb-sub">${fin ? '¡Gracias por participar!' : `Selección ${Math.min(v.seleccion, v.seleccionesRonda)} de ${v.seleccionesRonda}`}</p>
+      <p class="tb-ronda">${fin ? 'RIFA FINALIZADA' : (v.ronda ? 'RONDA ' + String(v.ronda).padStart(2, '0') : 'LA TÓMBOLA ESTÁ LISTA')}</p>
+      <p class="tb-sub">${fin ? '¡Gracias por participar!' : (v.ronda ? `Selección ${Math.min(v.seleccion, v.seleccionesRonda)} de ${v.seleccionesRonda}` : 'Mira la pantalla principal')}</p>
       ${fin ? '' : `<div class="tb-stats"><div><b>${v.eliminaciones}</b><span>Eliminaciones</span></div>
         <div><b>${v.disponibles}</b><span>Disponibles</span></div><div><b>${ganadores.length}</b><span>Ganadores</span></div></div>`}
       ${yo}${ultHtml}
