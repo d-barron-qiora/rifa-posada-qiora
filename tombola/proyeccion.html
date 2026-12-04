@@ -71,6 +71,11 @@ body{font-family:var(--f);color:var(--blanco)}
 .pc{position:fixed;right:16px;bottom:16px;z-index:20;font:500 14px var(--f);color:var(--gris-desc);background:transparent;border:1px solid var(--negro-3);border-radius:10px;padding:8px 12px;cursor:pointer;opacity:.6}
 .pc:hover{opacity:1}
 body.embebida .pc{display:none}
+/* Control discreto: sólo aparece al mover el ratón y se oculta a los 3 s, para que el público no lo vea */
+.ctl{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;font:900 18px var(--f);letter-spacing:.04em;color:var(--negro);background:linear-gradient(180deg,var(--oro),var(--oro-osc));border:0;border-radius:12px;padding:12px 26px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
+.ctl[disabled]{filter:saturate(.4);cursor:default}
+body.raton .ctl{opacity:1;pointer-events:auto}
+body.embebida .ctl{display:none}
 @media (prefers-reduced-motion:reduce){.luz,.sello .tarjeta,.chispa{animation:none}}
 </style>
 </head>
@@ -105,6 +110,7 @@ body.embebida .pc{display:none}
   </div>
 </div>
 <button class="pc" id="pc" type="button">Pantalla completa</button>
+<button class="ctl" id="ctl" type="button" hidden></button>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -115,6 +121,23 @@ body.embebida .pc{display:none}
   const ajustar = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); $('esc').style.transform = `translate(-50%,-50%) scale(${k})`; };
   addEventListener('resize', ajustar); ajustar();
   $('pc').onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); };
+
+  /* Botón de control: repite la acción principal del panel (INICIAR RIFA, INICIAR ANIMACIÓN,
+     REALIZAR SELECCIÓN, REVELAR RESULTADO…). Sólo funciona con el panel abierto y con sesión
+     en este mismo navegador; el panel valida todo, aquí no hay ninguna regla. */
+  let accion = null, ocultar = null;
+  function pintarCtl() {
+    const b = $('ctl');
+    b.hidden = !accion; if (!accion) return;
+    b.textContent = accion.txt; b.disabled = !accion.ok;
+  }
+  addEventListener('mousemove', () => {
+    document.body.classList.add('raton'); clearTimeout(ocultar);
+    ocultar = setTimeout(() => document.body.classList.remove('raton'), 3000);
+  });
+  const pedir = () => { if (accion && accion.ok) canal.postMessage({ tipo: 'accion' }); };
+  $('ctl').onclick = pedir;
+  addEventListener('keydown', ev => { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); pedir(); } });
 
   (function () { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
     $('luces').innerHTML = Array.from({ length: 22 }, () => { const d = 60 + r() * 260;
@@ -157,7 +180,7 @@ body.embebida .pc{display:none}
   /* ── Estado recibido del panel ─────────────────────────────────── */
   const canal = new BroadcastChannel('rifa-posada-qiora');
   let ultimoRevelado = null, anim = null;
-  canal.onmessage = ev => { const m = ev.data || {}; if (m.tipo === 'estado') aplicar(m.vista); };
+  canal.onmessage = ev => { const m = ev.data || {}; if (m.tipo === 'estado') { accion = m.accion || null; pintarCtl(); aplicar(m.vista); } };
   canal.postMessage({ tipo: 'hola' });
 
   function aplicar(v) {

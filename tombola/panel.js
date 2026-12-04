@@ -59,8 +59,23 @@
     const m = ev.data || {};
     if (m.tipo === 'hola') difundir();
     if (m.tipo === 'detenida' && rifa && rifa.animacion === M.ANIM.DESACELERANDO) aplicar(M.marcarDetenida);
+    if (m.tipo === 'accion') accionRemota();
   };
-  function difundir() { canal.postMessage({ tipo: 'estado', vista: rifa ? M.vistaPublica(rifa, 80) : null }); }
+  /* Acción principal que la ventana de proyección puede pedir con su botón (mismo navegador). */
+  function accionActual() {
+    if (!modo) return null;
+    if (!rifa) return { txt: 'INICIAR RIFA', ok: !$('b-iniciar').disabled };
+    if (rifa.estado !== M.ESTADO.EN_CURSO) return null;
+    const s = siguiente();
+    return s ? { txt: s.txt, ok: !!s.op } : null;
+  }
+  function accionRemota() {
+    if (!modo) return;
+    if (!rifa) { if (!$('b-iniciar').disabled) $('b-iniciar').click(); return; }
+    const s = rifa.estado === M.ESTADO.EN_CURSO ? siguiente() : null;
+    if (s && s.op) aplicar(s.op);
+  }
+  function difundir() { canal.postMessage({ tipo: 'estado', vista: rifa ? M.vistaPublica(rifa, 80) : null, accion: accionActual() }); }
   $('b-proy').onclick = () => { window.open('proyeccion.html', 'proyeccion-rifa', 'popup,width=1280,height=720'); };
 
   /* ── Sesión ──────────────────────────────────────────────────────── */
@@ -152,7 +167,7 @@
   /* ── INICIAR RIFA: única consulta de participantes ───────────────── */
   $('b-iniciar').onclick = async () => {
     const b = $('b-iniciar'); $('e-config').hidden = true;
-    b.disabled = true; b.textContent = 'CARGANDO PARTICIPANTES…';
+    b.disabled = true; b.textContent = 'CARGANDO PARTICIPANTES…'; difundir();
     try {
       let lista, meta = { modo };
       if (modo === 'real') {
@@ -165,7 +180,7 @@
       publicarVista();
     } catch (e) {
       mostrarError('e-config', e.message + ' La rifa no se inició; puedes reintentar.');
-    } finally { b.disabled = false; b.textContent = 'INICIAR RIFA'; }
+    } finally { b.disabled = false; b.textContent = 'INICIAR RIFA'; difundir(); }
   };
 
   /* ── Acciones de la tómbola ──────────────────────────────────────── */
