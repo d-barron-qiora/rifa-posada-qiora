@@ -209,6 +209,11 @@
       rifa = op(rifa);
       guardar(); pintar(); difundir();
       if (PUBLICAR.has(op) || rifa.rondas.length > rondasAntes) publicarVista(); // también al abrir cada ronda
+      /* Revelación automática: en cuanto la tómbola se detiene, se revela el resultado.
+         (El botón Revelar resultado queda como respaldo si algo lo interrumpe.) */
+      if (op === M.marcarDetenida && rifa.animacion === M.ANIM.LISTA) setTimeout(() => {
+        if (rifa && rifa.animacion === M.ANIM.LISTA && rifa.pendiente) aplicar(M.revelar);
+      }, 250);
       if (rifa.animacion === M.ANIM.DESACELERANDO) {
         clearTimeout(respaldoFreno); // si ninguna pantalla responde, se marca detenida a los 7 s
         respaldoFreno = setTimeout(() => { if (rifa && rifa.animacion === M.ANIM.DESACELERANDO) aplicar(M.marcarDetenida); }, 7000);
@@ -243,7 +248,7 @@
       return { txt: 'REALIZAR SELECCIÓN', op: M.seleccionar, ayuda: `Selección ${hechas + 1} de ${tot}${hechas + 1 === tot ? ': esta persona será la ganadora' : ': esta persona será eliminada'}.` };
     }
     if (a === M.ANIM.PAUSADA) return { txt: 'REANUDAR ANIMACIÓN', op: M.reanudarAnimacion, ayuda: 'Animación en pausa.' };
-    if (a === M.ANIM.DESACELERANDO) return { txt: 'DETENIENDO LA TÓMBOLA…', op: null, ayuda: 'El resultado está oculto hasta que lo reveles.' };
+    if (a === M.ANIM.DESACELERANDO) return { txt: 'DETENIENDO LA TÓMBOLA…', op: null, ayuda: 'El resultado se revelará solo en cuanto la tómbola se detenga.' };
     if (a === M.ANIM.LISTA) return { txt: 'REVELAR RESULTADO', op: M.revelar, ayuda: 'La tómbola se detuvo. Revela cuando estés listo.' };
     if (!rifa.disponibles.length) return { txt: 'FINALIZAR RIFA', op: M.finalizarRifa, ayuda: 'Ya no quedan participantes en la tómbola.' };
     if (r) {

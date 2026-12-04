@@ -125,7 +125,7 @@ body.embebida .ctl{display:none}
   /* Botón de control: repite la acción principal del panel (INICIAR RIFA, INICIAR ANIMACIÓN,
      REALIZAR SELECCIÓN, REVELAR RESULTADO…). Sólo funciona con el panel abierto y con sesión
      en este mismo navegador; el panel valida todo, aquí no hay ninguna regla. */
-  let accion = null, ocultar = null;
+  let accion = null, ocultar = null, selloT = null;
   function pintarCtl() {
     const b = $('ctl');
     b.hidden = !accion; if (!accion) return;
@@ -175,7 +175,7 @@ body.embebida .ctl{display:none}
     let d = v * FRENADO / 3; d = Math.ceil((frenoDe + d) / H) * H - frenoDe; // termina alineado
     frenoD = d; fase = 'frena';
   }
-  function detenida() { $('sello').hidden = false; avisada = true; canal.postMessage({ tipo: 'detenida' }); }
+  function detenida() { avisada = true; canal.postMessage({ tipo: 'detenida' }); } // el panel revela solo
 
   /* ── Estado recibido del panel ─────────────────────────────────── */
   const canal = new BroadcastChannel('rifa-posada-qiora');
@@ -200,7 +200,11 @@ body.embebida .ctl{display:none}
       avisada = false;
     } else if (a === 'PAUSADA') { fase = 'quieto'; vel = 0; }
     else if (a === 'DESACELERANDO') { $('espera').hidden = true; avisada = false; frenar(); }
-    else if (a === 'LISTA PARA REVELAR') { $('espera').hidden = true; if (fase !== 'frena') { fase = 'quieto'; $('sello').hidden = false; } }
+    else if (a === 'LISTA PARA REVELAR') {
+      $('espera').hidden = true; if (fase !== 'frena') fase = 'quieto';
+      /* La revelación es automática; el boleto sellado sólo aparece si tarda (p. ej. al recuperar la rifa). */
+      clearTimeout(selloT); selloT = setTimeout(() => { if (anim === 'LISTA PARA REVELAR') $('sello').hidden = false; }, 1500);
+    }
     else if (a === 'DETENIDA') {
       fase = 'quieto'; $('sello').hidden = true;
       if (v.ultimo) { $('espera').hidden = true; revelar(v.ultimo); }
